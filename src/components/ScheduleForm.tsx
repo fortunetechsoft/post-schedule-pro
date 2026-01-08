@@ -14,7 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-const MAX_CONTENT_LENGTH = 500;
+const MAX_CONTENT_LENGTH = 750;
 
 // Time options for 12-hour format with AM/PM
 const TIME_OPTIONS = (() => {

@@ -241,7 +241,7 @@ export function ScheduleForm() {
       formDataToSend.append("schedule_time", formData.scheduledTime);
 
       const response = await fetch(
-        "https://n8n.srv1225457.hstgr.cloud/webhook-test/gmbpostshedule",
+        "https://n8n.srv1225457.hstgr.cloud/webhook/gmbpostshedule",
         {
           method: "POST",
           body: formDataToSend,

@@ -121,11 +121,9 @@ export function ScheduleForm() {
         formDataToSend.append("website_url", formData.websiteUrl);
       }
 
-      // Combine date and time into ISO 8601 format
-      const [hours, minutes] = formData.scheduledTime.split(":").map(Number);
-      const scheduledDateTime = new Date(formData.scheduledDate!);
-      scheduledDateTime.setHours(hours, minutes, 0, 0);
-      formDataToSend.append("scheduled_datetime", scheduledDateTime.toISOString());
+      // Send date and time as separate fields in local IST format (no timezone conversion)
+      formDataToSend.append("schedule_date", format(formData.scheduledDate!, "yyyy-MM-dd"));
+      formDataToSend.append("schedule_time", formData.scheduledTime);
 
       const response = await fetch(
         "https://n8n.srv1225457.hstgr.cloud/webhook-test/gmbpostshedule",
@@ -283,52 +281,56 @@ export function ScheduleForm() {
         </div>
       )}
 
-      {/* Schedule Date & Time */}
+      {/* Schedule Date */}
       <div className="space-y-2">
         <Label className="text-sm font-medium text-foreground">
-          Schedule Date & Time <span className="text-destructive">*</span>
+          Schedule Date <span className="text-destructive">*</span>
         </Label>
-        <div className="flex gap-3">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(
-                  "flex-1 justify-start text-left font-normal",
-                  !formData.scheduledDate && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {formData.scheduledDate ? (
-                  format(formData.scheduledDate, "MMM d, yyyy")
-                ) : (
-                  <span>Pick a date</span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={formData.scheduledDate}
-                onSelect={(date) =>
-                  setFormData((prev) => ({ ...prev, scheduledDate: date }))
-                }
-                disabled={(date) => date < new Date()}
-                initialFocus
-                className="pointer-events-auto"
-              />
-            </PopoverContent>
-          </Popover>
-          <Input
-            type="time"
-            value={formData.scheduledTime}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, scheduledTime: e.target.value }))
-            }
-            placeholder="--:--"
-            className="w-[140px]"
-          />
-        </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !formData.scheduledDate && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {formData.scheduledDate ? (
+                format(formData.scheduledDate, "MMM d, yyyy")
+              ) : (
+                <span>Pick a date</span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={formData.scheduledDate}
+              onSelect={(date) =>
+                setFormData((prev) => ({ ...prev, scheduledDate: date }))
+              }
+              disabled={(date) => date < new Date()}
+              initialFocus
+              className="pointer-events-auto"
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* Schedule Time */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium text-foreground">
+          Schedule Time <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          type="time"
+          value={formData.scheduledTime}
+          onChange={(e) =>
+            setFormData((prev) => ({ ...prev, scheduledTime: e.target.value }))
+          }
+          className="w-full"
+        />
       </div>
 
       {/* Submit Button */}

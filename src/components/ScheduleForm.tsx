@@ -16,6 +16,121 @@ import {
 
 const MAX_CONTENT_LENGTH = 500;
 
+// Time options for 12-hour format with AM/PM
+const TIME_OPTIONS = (() => {
+  const options: { value: string; label: string }[] = [];
+  for (let h = 0; h < 24; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+      const ampm = h < 12 ? "AM" : "PM";
+      const hourStr = hour12.toString().padStart(2, "0");
+      const minStr = m.toString().padStart(2, "0");
+      const value = `${hourStr}:${minStr}:00 ${ampm}`;
+      const label = `${hourStr}:${minStr} ${ampm}`;
+      options.push({ value, label });
+    }
+  }
+  return options;
+})();
+
+// DatePicker with auto-close
+function DatePickerField({
+  value,
+  onChange,
+}: {
+  value: Date | undefined;
+  onChange: (date: Date | undefined) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium text-foreground">
+        Schedule Date <span className="text-destructive">*</span>
+      </Label>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              "w-full justify-start text-left font-normal",
+              !value && "text-muted-foreground"
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {value ? format(value, "MMM d, yyyy") : <span>Pick a date</span>}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar
+            mode="single"
+            selected={value}
+            onSelect={(date) => {
+              onChange(date);
+              setOpen(false);
+            }}
+            disabled={(date) => date < new Date()}
+            initialFocus
+            className="pointer-events-auto"
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+// TimePicker with auto-close using dropdown
+function TimePickerField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (time: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium text-foreground">
+        Schedule Time <span className="text-destructive">*</span>
+      </Label>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              "w-full justify-start text-left font-normal",
+              !value && "text-muted-foreground"
+            )}
+          >
+            {value || <span>Pick a time</span>}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[200px] p-0" align="start">
+          <div className="max-h-[200px] overflow-y-auto">
+            {TIME_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={cn(
+                  "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors",
+                  value === option.value && "bg-muted font-medium"
+                )}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
 type CTAType = "CALL_NOW" | "LEARN_MORE" | null;
 
 interface FormData {
@@ -121,8 +236,8 @@ export function ScheduleForm() {
         formDataToSend.append("website_url", formData.websiteUrl);
       }
 
-      // Send date and time as separate fields in local IST format (no timezone conversion)
-      formDataToSend.append("schedule_date", format(formData.scheduledDate!, "yyyy-MM-dd"));
+      // Send date as MM/DD/YYYY and time as hh:mm:ss AM/PM
+      formDataToSend.append("schedule_date", format(formData.scheduledDate!, "MM/dd/yyyy"));
       formDataToSend.append("schedule_time", formData.scheduledTime);
 
       const response = await fetch(
@@ -282,56 +397,16 @@ export function ScheduleForm() {
       )}
 
       {/* Schedule Date */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium text-foreground">
-          Schedule Date <span className="text-destructive">*</span>
-        </Label>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                "w-full justify-start text-left font-normal",
-                !formData.scheduledDate && "text-muted-foreground"
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {formData.scheduledDate ? (
-                format(formData.scheduledDate, "MMM d, yyyy")
-              ) : (
-                <span>Pick a date</span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={formData.scheduledDate}
-              onSelect={(date) =>
-                setFormData((prev) => ({ ...prev, scheduledDate: date }))
-              }
-              disabled={(date) => date < new Date()}
-              initialFocus
-              className="pointer-events-auto"
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
+      <DatePickerField
+        value={formData.scheduledDate}
+        onChange={(date) => setFormData((prev) => ({ ...prev, scheduledDate: date }))}
+      />
 
       {/* Schedule Time */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium text-foreground">
-          Schedule Time <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          type="time"
-          value={formData.scheduledTime}
-          onChange={(e) =>
-            setFormData((prev) => ({ ...prev, scheduledTime: e.target.value }))
-          }
-          className="w-full"
-        />
-      </div>
+      <TimePickerField
+        value={formData.scheduledTime}
+        onChange={(time) => setFormData((prev) => ({ ...prev, scheduledTime: time }))}
+      />
 
       {/* Submit Button */}
       <Button

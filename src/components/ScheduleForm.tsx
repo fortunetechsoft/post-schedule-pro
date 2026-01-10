@@ -191,8 +191,6 @@ export function ScheduleForm() {
   const isFormValid = useMemo(() => {
     if (!formData.image) return false;
     if (!formData.content.trim() || formData.content.length > MAX_CONTENT_LENGTH) return false;
-    if (!formData.ctaType) return false;
-    if (formData.ctaType === "LEARN_MORE" && !validateUrl(formData.websiteUrl)) return false;
     if (!formData.scheduledDate) return false;
     if (!formData.scheduledTime) return false;
     if (formData.selectedWebhooks.length === 0) return false;

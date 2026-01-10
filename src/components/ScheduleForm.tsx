@@ -250,7 +250,7 @@ export function ScheduleForm() {
         .filter((webhook) => formData.selectedWebhooks.includes(webhook.id))
         .map((webhook) => webhook.url);
 
-      // Send to all selected webhooks
+      // Send to each selected webhook independently
       const requests = selectedUrls.map(async (url) => {
         const formDataToSend = new FormData();
         
@@ -264,16 +264,14 @@ export function ScheduleForm() {
         formDataToSend.append("schedule_date", format(formData.scheduledDate!, "MM/dd/yyyy"));
         formDataToSend.append("schedule_time", formData.scheduledTime);
 
-        const response = await fetch(url, {
+        // Use no-cors mode to handle CORS restrictions on webhook endpoints
+        await fetch(url, {
           method: "POST",
+          mode: "no-cors",
           body: formDataToSend,
         });
 
-        if (!response.ok) {
-          throw new Error(`Failed to submit to ${url}`);
-        }
-
-        return response;
+        return true;
       });
 
       await Promise.all(requests);

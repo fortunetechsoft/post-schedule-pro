@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Check } from "lucide-react";
+import { CalendarIcon, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "./ImageUpload";
 import { Button } from "@/components/ui/button";
@@ -373,30 +373,48 @@ export function ScheduleForm() {
         )}
       </div>
 
-      {/* Select Webhooks */}
-      <div className="space-y-3">
+      {/* Select Business */}
+      <div className="space-y-2">
         <Label className="text-sm font-medium text-foreground">
-          Select Webhooks <span className="text-destructive">*</span>
+          Select Business <span className="text-destructive">*</span>
         </Label>
-        <div className="space-y-2">
-          {WEBHOOK_OPTIONS.map((webhook) => (
-            <label
-              key={webhook.id}
-              className="flex items-center gap-3 cursor-pointer"
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-between text-left font-normal",
+                formData.selectedWebhooks.length === 0 && "text-muted-foreground"
+              )}
             >
-              <input
-                type="checkbox"
-                checked={formData.selectedWebhooks.includes(webhook.id)}
-                onChange={() => handleWebhookToggle(webhook.id)}
-                className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
-              />
-              <span className="text-sm text-foreground">{webhook.label}</span>
-            </label>
-          ))}
-        </div>
+              {formData.selectedWebhooks.length === 0
+                ? "Select business..."
+                : `${formData.selectedWebhooks.length} business${formData.selectedWebhooks.length > 1 ? "es" : ""} selected`}
+              <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">
+            <div className="max-h-[250px] overflow-y-auto p-2">
+              {WEBHOOK_OPTIONS.map((webhook) => (
+                <label
+                  key={webhook.id}
+                  className="flex items-center gap-3 cursor-pointer px-2 py-2 rounded-md hover:bg-muted transition-colors"
+                >
+                  <input
+                    type="checkbox"
+                    checked={formData.selectedWebhooks.includes(webhook.id)}
+                    onChange={() => handleWebhookToggle(webhook.id)}
+                    className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
+                  />
+                  <span className="text-sm text-foreground">{webhook.label}</span>
+                </label>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
         {formData.selectedWebhooks.length === 0 && (
           <p className="text-xs text-muted-foreground">
-            Please select at least one webhook
+            Please select at least one business
           </p>
         )}
       </div>

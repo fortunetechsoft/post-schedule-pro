@@ -16,6 +16,17 @@ import {
 
 const MAX_CONTENT_LENGTH = 750;
 
+// Webhook options with display names and URLs
+const WEBHOOK_OPTIONS = [
+  { id: "dr_rohits", label: "Dr Rohits Vijaya Dental", url: "https://flow.ftsoft.in/webhook-test/drrohitsgmbpost" },
+  { id: "deeksha", label: "Deeksha Hospital", url: "https://flow.ftsoft.in/webhook-test/deekshahospital" },
+  { id: "sai_sri_ivf", label: "Sai Sri IVF", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ivf" },
+  { id: "krishh", label: "Krishh Clinics", url: "https://flow.ftsoft.in/webhook-test/gmb-post-krishh-clinics" },
+  { id: "star_dental", label: "Star Dental Tirupati", url: "https://flow.ftsoft.in/webhook-test/gmb-post-star-dental-tir" },
+  { id: "sai_sri_ortho", label: "Sai Sri Ortho", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ortho" },
+  { id: "others", label: "Others", url: "https://flow.ftsoft.in/webhook-test/gmb-post-others" },
+] as const;
+
 // Time options for 12-hour format with AM/PM
 const TIME_OPTIONS = (() => {
   const options: { value: string; label: string }[] = [];
@@ -140,6 +151,7 @@ interface FormData {
   websiteUrl: string;
   scheduledDate: Date | undefined;
   scheduledTime: string;
+  selectedWebhooks: string[];
 }
 
 interface FormErrors {
@@ -149,6 +161,7 @@ interface FormErrors {
   websiteUrl?: string;
   scheduledDate?: string;
   scheduledTime?: string;
+  webhooks?: string;
 }
 
 export function ScheduleForm() {
@@ -159,6 +172,7 @@ export function ScheduleForm() {
     websiteUrl: "",
     scheduledDate: undefined,
     scheduledTime: "",
+    selectedWebhooks: [],
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -181,8 +195,18 @@ export function ScheduleForm() {
     if (formData.ctaType === "LEARN_MORE" && !validateUrl(formData.websiteUrl)) return false;
     if (!formData.scheduledDate) return false;
     if (!formData.scheduledTime) return false;
+    if (formData.selectedWebhooks.length === 0) return false;
     return true;
   }, [formData]);
+
+  const handleWebhookToggle = (webhookId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      selectedWebhooks: prev.selectedWebhooks.includes(webhookId)
+        ? prev.selectedWebhooks.filter((id) => id !== webhookId)
+        : [...prev.selectedWebhooks, webhookId],
+    }));
+  };
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -223,34 +247,38 @@ export function ScheduleForm() {
     setIsSubmitting(true);
 
     try {
-      const formDataToSend = new FormData();
-      
-      if (formData.image) {
-        formDataToSend.append("Upload_Image", formData.image);
-      }
-      
-      formDataToSend.append("content", formData.content);
-      formDataToSend.append("cta_type", formData.ctaType!);
-      
-      if (formData.ctaType === "LEARN_MORE") {
-        formDataToSend.append("website_url", formData.websiteUrl);
-      }
+      // Get selected webhook URLs
+      const selectedUrls = WEBHOOK_OPTIONS
+        .filter((webhook) => formData.selectedWebhooks.includes(webhook.id))
+        .map((webhook) => webhook.url);
 
-      // Send date as MM/DD/YYYY and time as hh:mm:ss AM/PM
-      formDataToSend.append("schedule_date", format(formData.scheduledDate!, "MM/dd/yyyy"));
-      formDataToSend.append("schedule_time", formData.scheduledTime);
+      // Send to all selected webhooks
+      const requests = selectedUrls.map(async (url) => {
+        const formDataToSend = new FormData();
+        
+        if (formData.image) {
+          formDataToSend.append("Upload_Image", formData.image);
+        }
+        
+        formDataToSend.append("content", formData.content);
 
-      const response = await fetch(
-        "https://n8n.srv1225457.hstgr.cloud/webhook/gmbpostshedule",
-        {
+        // Send date as MM/DD/YYYY and time as hh:mm:ss AM/PM
+        formDataToSend.append("schedule_date", format(formData.scheduledDate!, "MM/dd/yyyy"));
+        formDataToSend.append("schedule_time", formData.scheduledTime);
+
+        const response = await fetch(url, {
           method: "POST",
           body: formDataToSend,
-        }
-      );
+        });
 
-      if (!response.ok) {
-        throw new Error("Failed to submit");
-      }
+        if (!response.ok) {
+          throw new Error(`Failed to submit to ${url}`);
+        }
+
+        return response;
+      });
+
+      await Promise.all(requests);
 
       setIsSuccess(true);
     } catch (error) {
@@ -285,6 +313,7 @@ export function ScheduleForm() {
               websiteUrl: "",
               scheduledDate: undefined,
               scheduledTime: "",
+              selectedWebhooks: [],
             });
           }}
         >
@@ -344,57 +373,33 @@ export function ScheduleForm() {
         )}
       </div>
 
-      {/* Call To Action */}
-      <div className="space-y-2">
+      {/* Select Webhooks */}
+      <div className="space-y-3">
         <Label className="text-sm font-medium text-foreground">
-          Call To Action <span className="text-destructive">*</span>
+          Select Webhooks <span className="text-destructive">*</span>
         </Label>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => handleCtaChange("CALL_NOW")}
-            className={cn(
-              "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium border transition-all",
-              formData.ctaType === "CALL_NOW"
-                ? "bg-foreground text-background border-foreground"
-                : "bg-card text-foreground border-border hover:border-foreground/30"
-            )}
-          >
-            Call Now
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCtaChange("LEARN_MORE")}
-            className={cn(
-              "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium border transition-all",
-              formData.ctaType === "LEARN_MORE"
-                ? "bg-foreground text-background border-foreground"
-                : "bg-card text-foreground border-border hover:border-foreground/30"
-            )}
-          >
-            Learn More
-          </button>
+        <div className="space-y-2">
+          {WEBHOOK_OPTIONS.map((webhook) => (
+            <label
+              key={webhook.id}
+              className="flex items-center gap-3 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={formData.selectedWebhooks.includes(webhook.id)}
+                onChange={() => handleWebhookToggle(webhook.id)}
+                className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
+              />
+              <span className="text-sm text-foreground">{webhook.label}</span>
+            </label>
+          ))}
         </div>
+        {formData.selectedWebhooks.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            Please select at least one webhook
+          </p>
+        )}
       </div>
-
-      {/* Website URL (Conditional) */}
-      {formData.ctaType === "LEARN_MORE" && (
-        <div className="space-y-2 animate-fade-in">
-          <Label className="text-sm font-medium text-foreground">
-            Website URL <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            type="url"
-            value={formData.websiteUrl}
-            onChange={handleUrlChange}
-            placeholder="https://example.com"
-            className={cn(errors.websiteUrl && "border-destructive")}
-          />
-          {errors.websiteUrl && (
-            <p className="text-xs text-destructive">{errors.websiteUrl}</p>
-          )}
-        </div>
-      )}
 
       {/* Schedule Date */}
       <DatePickerField

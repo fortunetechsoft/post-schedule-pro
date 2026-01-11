@@ -1,15 +1,29 @@
 import { ScheduleForm } from "@/components/ScheduleForm";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
 import fortuneTechLogo from "@/assets/fortune-tech-logo.png";
 
 const Index = () => {
+  const { logout } = useAuth();
+
   return (
     <div className="min-h-screen flex flex-col items-center px-4 py-8">
-      <div className="mb-8">
+      <div className="w-full max-w-[560px] flex justify-between items-center mb-8">
         <img 
           src={fortuneTechLogo} 
           alt="Fortune Tech Soft" 
-          className="h-16 w-auto"
+          className="h-12 w-auto"
         />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={logout}
+          className="gap-2"
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </Button>
       </div>
       <div className="w-full max-w-[560px]">
         <div className="text-center mb-8">

@@ -374,7 +374,7 @@ export function ScheduleForm() {
         <Label className="text-sm font-medium text-foreground">
           Select Business <span className="text-destructive">*</span>
         </Label>
-        <Popover>
+      <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
@@ -383,10 +383,20 @@ export function ScheduleForm() {
                 formData.selectedWebhooks.length === 0 && "text-muted-foreground"
               )}
             >
-              {formData.selectedWebhooks.length === 0
-                ? "Select business..."
-                : `${formData.selectedWebhooks.length} business${formData.selectedWebhooks.length > 1 ? "es" : ""} selected`}
-              <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+              <span className="truncate">
+                {formData.selectedWebhooks.length === 0
+                  ? "Select business..."
+                  : (() => {
+                      const selectedLabels = WEBHOOK_OPTIONS
+                        .filter((w) => formData.selectedWebhooks.includes(w.id))
+                        .map((w) => w.label);
+                      if (selectedLabels.length === 1) {
+                        return selectedLabels[0];
+                      }
+                      return `${selectedLabels[0]}, +${selectedLabels.length - 1} more`;
+                    })()}
+              </span>
+              <ChevronDown className="ml-2 h-4 w-4 opacity-50 shrink-0" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 
 export interface Business {
   id: string;
@@ -8,59 +8,93 @@ export interface Business {
 
 interface BusinessContextType {
   businesses: Business[];
-  addBusiness: (label: string, url: string) => void;
-  updateBusiness: (id: string, label: string, url: string) => void;
-  deleteBusiness: (id: string) => void;
+  loading: boolean;
+  addBusiness: (label: string, url: string) => Promise<void>;
+  updateBusiness: (id: string, label: string, url: string) => Promise<void>;
+  deleteBusiness: (id: string) => Promise<void>;
+  refreshBusinesses: () => Promise<void>;
 }
 
 const BusinessContext = createContext<BusinessContextType | null>(null);
 
-const DEFAULT_BUSINESSES: Business[] = [
-  { id: "dr_rohits", label: "Dr Rohits Vijaya Dental", url: "https://flow.ftsoft.in/webhook-test/drrohitsgmbpost" },
-  { id: "deeksha", label: "Deeksha Hospital", url: "https://flow.ftsoft.in/webhook-test/deekshahospital" },
-  { id: "sai_sri_ivf", label: "Sai Sri IVF", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ivf" },
-  { id: "krishh", label: "Krishh Clinics", url: "https://flow.ftsoft.in/webhook-test/gmb-post-krishh-clinics" },
-  { id: "star_dental", label: "Star Dental Tirupati", url: "https://flow.ftsoft.in/webhook-test/gmb-post-star-dental-tir" },
-  { id: "sai_sri_ortho", label: "Sai Sri Ortho", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ortho" },
-  { id: "others", label: "Others", url: "https://flow.ftsoft.in/webhook-test/gmb-post-others" },
-];
-
-const STORAGE_KEY = "gbp_businesses";
+const SHEETS_FUNCTION_URL = "https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync";
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const [businesses, setBusinesses] = useState<Business[]>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return DEFAULT_BUSINESSES;
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBusinesses = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(SHEETS_FUNCTION_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "getBusinesses" }),
+      });
+      
+      const data = await response.json();
+      if (data.businesses) {
+        setBusinesses(data.businesses);
       }
+    } catch (error) {
+      console.error("Failed to fetch businesses:", error);
+    } finally {
+      setLoading(false);
     }
-    return DEFAULT_BUSINESSES;
-  });
+  }, []);
+
+  const saveBusinesses = async (updatedBusinesses: Business[]) => {
+    try {
+      await fetch(SHEETS_FUNCTION_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "saveBusinesses",
+          data: { businesses: updatedBusinesses },
+        }),
+      });
+    } catch (error) {
+      console.error("Failed to save businesses:", error);
+      throw error;
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(businesses));
-  }, [businesses]);
+    fetchBusinesses();
+  }, [fetchBusinesses]);
 
-  const addBusiness = (label: string, url: string) => {
+  const addBusiness = async (label: string, url: string) => {
     const id = `business_${Date.now()}`;
-    setBusinesses((prev) => [...prev, { id, label, url }]);
+    const newBusinesses = [...businesses, { id, label, url }];
+    setBusinesses(newBusinesses);
+    await saveBusinesses(newBusinesses);
   };
 
-  const updateBusiness = (id: string, label: string, url: string) => {
-    setBusinesses((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, label, url } : b))
+  const updateBusiness = async (id: string, label: string, url: string) => {
+    const newBusinesses = businesses.map((b) =>
+      b.id === id ? { ...b, label, url } : b
     );
+    setBusinesses(newBusinesses);
+    await saveBusinesses(newBusinesses);
   };
 
-  const deleteBusiness = (id: string) => {
-    setBusinesses((prev) => prev.filter((b) => b.id !== id));
+  const deleteBusiness = async (id: string) => {
+    const newBusinesses = businesses.filter((b) => b.id !== id);
+    setBusinesses(newBusinesses);
+    await saveBusinesses(newBusinesses);
   };
 
   return (
-    <BusinessContext.Provider value={{ businesses, addBusiness, updateBusiness, deleteBusiness }}>
+    <BusinessContext.Provider
+      value={{
+        businesses,
+        loading,
+        addBusiness,
+        updateBusiness,
+        deleteBusiness,
+        refreshBusinesses: fetchBusinesses,
+      }}
+    >
       {children}
     </BusinessContext.Provider>
   );

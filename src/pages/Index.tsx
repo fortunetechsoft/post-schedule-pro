@@ -1,5 +1,6 @@
 import { ScheduleForm } from "@/components/ScheduleForm";
 import { BusinessManagement } from "@/components/BusinessManagement";
+import { UserManagement } from "@/components/UserManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
@@ -36,8 +37,13 @@ const Index = () => {
           </p>
         </div>
         
-        {/* Show Business Management only for master admin */}
-        {userRole === "master" && <BusinessManagement />}
+        {/* Show Management sections only for master admin */}
+        {userRole === "master" && (
+          <>
+            <BusinessManagement />
+            <UserManagement />
+          </>
+        )}
         
         <div className="bg-card rounded-xl card-shadow p-6 sm:p-8">
           <ScheduleForm />

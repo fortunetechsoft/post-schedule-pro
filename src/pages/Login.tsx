@@ -20,10 +20,9 @@ export default function Login() {
     setError("");
     setIsLoading(true);
 
-    // Small delay to prevent brute force
-    await new Promise((r) => setTimeout(r, 500));
-
-    if (login(username, password)) {
+    const success = await login(username, password);
+    
+    if (success) {
       navigate("/");
     } else {
       setError("Invalid username or password");

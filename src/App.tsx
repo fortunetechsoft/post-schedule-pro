@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { BusinessProvider } from "@/contexts/BusinessContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useDevToolsProtection } from "@/hooks/useDevToolsProtection";
 import Index from "./pages/Index";
@@ -45,7 +46,9 @@ const App = () => (
       <Toaster />
       <Sonner />
       <AuthProvider>
-        <AppContent />
+        <BusinessProvider>
+          <AppContent />
+        </BusinessProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

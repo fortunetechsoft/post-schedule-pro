@@ -6,26 +6,15 @@ import { ImageUpload } from "./ImageUpload";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useBusinesses } from "@/contexts/BusinessContext";
 
 const MAX_CONTENT_LENGTH = 750;
-
-// Webhook options with display names and URLs
-const WEBHOOK_OPTIONS = [
-  { id: "dr_rohits", label: "Dr Rohits Vijaya Dental", url: "https://flow.ftsoft.in/webhook-test/drrohitsgmbpost" },
-  { id: "deeksha", label: "Deeksha Hospital", url: "https://flow.ftsoft.in/webhook-test/deekshahospital" },
-  { id: "sai_sri_ivf", label: "Sai Sri IVF", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ivf" },
-  { id: "krishh", label: "Krishh Clinics", url: "https://flow.ftsoft.in/webhook-test/gmb-post-krishh-clinics" },
-  { id: "star_dental", label: "Star Dental Tirupati", url: "https://flow.ftsoft.in/webhook-test/gmb-post-star-dental-tir" },
-  { id: "sai_sri_ortho", label: "Sai Sri Ortho", url: "https://flow.ftsoft.in/webhook-test/gmb-post-sai-sri-ortho" },
-  { id: "others", label: "Others", url: "https://flow.ftsoft.in/webhook-test/gmb-post-others" },
-] as const;
 
 // Time options for 12-hour format with AM/PM
 const TIME_OPTIONS = (() => {
@@ -165,6 +154,8 @@ interface FormErrors {
 }
 
 export function ScheduleForm() {
+  const { businesses } = useBusinesses();
+  
   const [formData, setFormData] = useState<FormData>({
     image: null,
     content: "",
@@ -178,15 +169,6 @@ export function ScheduleForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-
-  const validateUrl = (url: string): boolean => {
-    try {
-      const parsed = new URL(url);
-      return parsed.protocol === "https:";
-    } catch {
-      return false;
-    }
-  };
 
   const isFormValid = useMemo(() => {
     if (!formData.image) return false;
@@ -216,27 +198,6 @@ export function ScheduleForm() {
     }
   };
 
-  const handleCtaChange = (type: CTAType) => {
-    setFormData((prev) => ({
-      ...prev,
-      ctaType: type,
-      websiteUrl: type === "CALL_NOW" ? "" : prev.websiteUrl,
-    }));
-    if (errors.ctaType) {
-      setErrors((prev) => ({ ...prev, ctaType: undefined }));
-    }
-  };
-
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setFormData((prev) => ({ ...prev, websiteUrl: value }));
-    if (value && !validateUrl(value)) {
-      setErrors((prev) => ({ ...prev, websiteUrl: "Please enter a valid HTTPS URL" }));
-    } else {
-      setErrors((prev) => ({ ...prev, websiteUrl: undefined }));
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -245,10 +206,10 @@ export function ScheduleForm() {
     setIsSubmitting(true);
 
     try {
-      // Get selected webhook URLs
-      const selectedUrls = WEBHOOK_OPTIONS
-        .filter((webhook) => formData.selectedWebhooks.includes(webhook.id))
-        .map((webhook) => webhook.url);
+      // Get selected webhook URLs from dynamic businesses
+      const selectedUrls = businesses
+        .filter((business) => formData.selectedWebhooks.includes(business.id))
+        .map((business) => business.url);
 
       // Send to each selected webhook independently
       const requests = selectedUrls.map(async (url) => {
@@ -387,7 +348,7 @@ export function ScheduleForm() {
                 {formData.selectedWebhooks.length === 0
                   ? "Select business..."
                   : (() => {
-                      const selectedLabels = WEBHOOK_OPTIONS
+                      const selectedLabels = businesses
                         .filter((w) => formData.selectedWebhooks.includes(w.id))
                         .map((w) => w.label);
                       if (selectedLabels.length === 1) {
@@ -401,18 +362,18 @@ export function ScheduleForm() {
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">
             <div className="max-h-[250px] overflow-y-auto p-2">
-              {WEBHOOK_OPTIONS.map((webhook) => (
+              {businesses.map((business) => (
                 <label
-                  key={webhook.id}
+                  key={business.id}
                   className="flex items-center gap-3 cursor-pointer px-2 py-2 rounded-md hover:bg-muted transition-colors"
                 >
                   <input
                     type="checkbox"
-                    checked={formData.selectedWebhooks.includes(webhook.id)}
-                    onChange={() => handleWebhookToggle(webhook.id)}
+                    checked={formData.selectedWebhooks.includes(business.id)}
+                    onChange={() => handleWebhookToggle(business.id)}
                     className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
                   />
-                  <span className="text-sm text-foreground">{webhook.label}</span>
+                  <span className="text-sm text-foreground">{business.label}</span>
                 </label>
               ))}
             </div>

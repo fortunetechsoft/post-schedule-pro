@@ -1,11 +1,12 @@
 import { ScheduleForm } from "@/components/ScheduleForm";
+import { BusinessManagement } from "@/components/BusinessManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import fortuneTechLogo from "@/assets/fortune-tech-logo.png";
 
 const Index = () => {
-  const { logout } = useAuth();
+  const { logout, userRole } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 py-8">
@@ -34,6 +35,10 @@ const Index = () => {
             Schedule and manage your Google Business Profile posts.
           </p>
         </div>
+        
+        {/* Show Business Management only for master admin */}
+        {userRole === "master" && <BusinessManagement />}
+        
         <div className="bg-card rounded-xl card-shadow p-6 sm:p-8">
           <ScheduleForm />
         </div>

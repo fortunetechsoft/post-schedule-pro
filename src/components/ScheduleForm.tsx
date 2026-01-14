@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useBusinesses } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const MAX_CONTENT_LENGTH = 750;
 
@@ -154,7 +155,19 @@ interface FormErrors {
 }
 
 export function ScheduleForm() {
-  const { businesses } = useBusinesses();
+  const { businesses, loading } = useBusinesses();
+  const { userData, userRole } = useAuth();
+  
+  // Filter businesses based on user access
+  const accessibleBusinesses = useMemo(() => {
+    if (userRole === "master") {
+      return businesses;
+    }
+    if (userData?.businessAccess && userData.businessAccess.length > 0) {
+      return businesses.filter((b) => userData.businessAccess.includes(b.id));
+    }
+    return [];
+  }, [businesses, userData, userRole]);
   
   const [formData, setFormData] = useState<FormData>({
     image: null,
@@ -206,8 +219,8 @@ export function ScheduleForm() {
     setIsSubmitting(true);
 
     try {
-      // Get selected webhook URLs from dynamic businesses
-      const selectedUrls = businesses
+      // Get selected webhook URLs from accessible businesses
+      const selectedUrls = accessibleBusinesses
         .filter((business) => formData.selectedWebhooks.includes(business.id))
         .map((business) => business.url);
 
@@ -245,6 +258,14 @@ export function ScheduleForm() {
       setIsSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <p className="text-muted-foreground">Loading businesses...</p>
+      </div>
+    );
+  }
 
   if (isSuccess) {
     return (
@@ -335,51 +356,57 @@ export function ScheduleForm() {
         <Label className="text-sm font-medium text-foreground">
           Select Business <span className="text-destructive">*</span>
         </Label>
-      <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                "w-full justify-between text-left font-normal",
-                formData.selectedWebhooks.length === 0 && "text-muted-foreground"
-              )}
-            >
-              <span className="truncate">
-                {formData.selectedWebhooks.length === 0
-                  ? "Select business..."
-                  : (() => {
-                      const selectedLabels = businesses
-                        .filter((w) => formData.selectedWebhooks.includes(w.id))
-                        .map((w) => w.label);
-                      if (selectedLabels.length === 1) {
-                        return selectedLabels[0];
-                      }
-                      return `${selectedLabels[0]}, +${selectedLabels.length - 1} more`;
-                    })()}
-              </span>
-              <ChevronDown className="ml-2 h-4 w-4 opacity-50 shrink-0" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">
-            <div className="max-h-[250px] overflow-y-auto p-2">
-              {businesses.map((business) => (
-                <label
-                  key={business.id}
-                  className="flex items-center gap-3 cursor-pointer px-2 py-2 rounded-md hover:bg-muted transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.selectedWebhooks.includes(business.id)}
-                    onChange={() => handleWebhookToggle(business.id)}
-                    className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
-                  />
-                  <span className="text-sm text-foreground">{business.label}</span>
-                </label>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
-        {formData.selectedWebhooks.length === 0 && (
+        {accessibleBusinesses.length === 0 ? (
+          <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">
+            No businesses available. Contact your administrator for access.
+          </p>
+        ) : (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  "w-full justify-between text-left font-normal",
+                  formData.selectedWebhooks.length === 0 && "text-muted-foreground"
+                )}
+              >
+                <span className="truncate">
+                  {formData.selectedWebhooks.length === 0
+                    ? "Select business..."
+                    : (() => {
+                        const selectedLabels = accessibleBusinesses
+                          .filter((w) => formData.selectedWebhooks.includes(w.id))
+                          .map((w) => w.label);
+                        if (selectedLabels.length === 1) {
+                          return selectedLabels[0];
+                        }
+                        return `${selectedLabels[0]}, +${selectedLabels.length - 1} more`;
+                      })()}
+                </span>
+                <ChevronDown className="ml-2 h-4 w-4 opacity-50 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">
+              <div className="max-h-[250px] overflow-y-auto p-2">
+                {accessibleBusinesses.map((business) => (
+                  <label
+                    key={business.id}
+                    className="flex items-center gap-3 cursor-pointer px-2 py-2 rounded-md hover:bg-muted transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.selectedWebhooks.includes(business.id)}
+                      onChange={() => handleWebhookToggle(business.id)}
+                      className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
+                    />
+                    <span className="text-sm text-foreground">{business.label}</span>
+                  </label>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
+        {formData.selectedWebhooks.length === 0 && accessibleBusinesses.length > 0 && (
           <p className="text-xs text-muted-foreground">
             Please select at least one business
           </p>

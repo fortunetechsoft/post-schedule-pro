@@ -22,7 +22,24 @@ interface User {
 }
 
 async function getAccessToken(): Promise<string> {
-  const serviceAccountKey = JSON.parse(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_KEY") || "{}");
+  const credentialsJson = Deno.env.get("GOOGLE_SHEETS_CREDENTIALS");
+  
+  if (!credentialsJson) {
+    throw new Error("GOOGLE_SHEETS_CREDENTIALS secret is not configured");
+  }
+  
+  let serviceAccountKey;
+  try {
+    serviceAccountKey = JSON.parse(credentialsJson);
+  } catch (e) {
+    throw new Error("GOOGLE_SHEETS_CREDENTIALS is not valid JSON. Please ensure you've pasted the entire service account key file content.");
+  }
+  
+  if (!serviceAccountKey.private_key || !serviceAccountKey.client_email) {
+    throw new Error("GOOGLE_SHEETS_CREDENTIALS is missing required fields (private_key or client_email). Please use a Service Account JSON key, not an OAuth client secret.");
+  }
+  
+  console.log("Using service account:", serviceAccountKey.client_email);
   
   const header = {
     alg: "RS256",

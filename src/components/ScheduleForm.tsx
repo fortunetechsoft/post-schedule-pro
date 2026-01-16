@@ -1,12 +1,15 @@
-import { useState, useMemo } from "react";
-import { format } from "date-fns";
-import { CalendarIcon, Check, ChevronDown } from "lucide-react";
+import { useState, useMemo, useRef } from "react";
+import { format, startOfToday } from "date-fns";
+import { CalendarIcon, Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "./ImageUpload";
+import { EmojiPicker } from "./EmojiPicker";
+import { PostPreview } from "./PostPreview";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -15,13 +18,13 @@ import {
 import { useBusinesses } from "@/contexts/BusinessContext";
 import { useAuth } from "@/contexts/AuthContext";
 
-const MAX_CONTENT_LENGTH = 750;
+const MAX_CONTENT_LENGTH = 1500;
 
-// Time options for 12-hour format with AM/PM
-const TIME_OPTIONS = (() => {
+// Generate time options for every minute in 12-hour format
+const generateTimeOptions = () => {
   const options: { value: string; label: string }[] = [];
   for (let h = 0; h < 24; h++) {
-    for (let m = 0; m < 60; m += 30) {
+    for (let m = 0; m < 60; m++) {
       const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
       const ampm = h < 12 ? "AM" : "PM";
       const hourStr = hour12.toString().padStart(2, "0");
@@ -32,9 +35,11 @@ const TIME_OPTIONS = (() => {
     }
   }
   return options;
-})();
+};
 
-// DatePicker with auto-close
+const TIME_OPTIONS = generateTimeOptions();
+
+// DatePicker with auto-close and today highlighting
 function DatePickerField({
   value,
   onChange,
@@ -43,6 +48,7 @@ function DatePickerField({
   onChange: (date: Date | undefined) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const today = startOfToday();
 
   return (
     <div className="space-y-2">
@@ -70,7 +76,9 @@ function DatePickerField({
               onChange(date);
               setOpen(false);
             }}
-            disabled={(date) => date < new Date()}
+            disabled={(date) => date < today}
+            defaultMonth={today}
+            today={today}
             initialFocus
             className="pointer-events-auto"
           />
@@ -80,7 +88,7 @@ function DatePickerField({
   );
 }
 
-// TimePicker with auto-close using dropdown
+// TimePicker with minute intervals and search
 function TimePickerField({
   value,
   onChange,
@@ -89,6 +97,14 @@ function TimePickerField({
   onChange: (time: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filteredOptions = useMemo(() => {
+    if (!search) return TIME_OPTIONS;
+    return TIME_OPTIONS.filter((opt) =>
+      opt.label.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [search]);
 
   return (
     <div className="space-y-2">
@@ -107,19 +123,26 @@ function TimePickerField({
             {value || <span>Pick a time</span>}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-0" align="start">
+        <PopoverContent className="w-[200px] p-2" align="start">
+          <Input
+            placeholder="Search time..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="mb-2"
+          />
           <div className="max-h-[200px] overflow-y-auto">
-            {TIME_OPTIONS.map((option) => (
+            {filteredOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
                 className={cn(
-                  "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors",
+                  "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors rounded",
                   value === option.value && "bg-muted font-medium"
                 )}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);
+                  setSearch("");
                 }}
               >
                 {option.label}
@@ -157,7 +180,8 @@ interface FormErrors {
 export function ScheduleForm() {
   const { businesses, loading } = useBusinesses();
   const { userData, userRole } = useAuth();
-  
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
   // Filter businesses based on user access
   const accessibleBusinesses = useMemo(() => {
     if (userRole === "master") {
@@ -168,7 +192,7 @@ export function ScheduleForm() {
     }
     return [];
   }, [businesses, userData, userRole]);
-  
+
   const [formData, setFormData] = useState<FormData>({
     image: null,
     content: "",
@@ -192,6 +216,14 @@ export function ScheduleForm() {
     return true;
   }, [formData]);
 
+  const selectedBusinessName = useMemo(() => {
+    if (formData.selectedWebhooks.length === 0) return undefined;
+    const business = accessibleBusinesses.find(
+      (b) => b.id === formData.selectedWebhooks[0]
+    );
+    return business?.label;
+  }, [formData.selectedWebhooks, accessibleBusinesses]);
+
   const handleWebhookToggle = (webhookId: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -207,6 +239,33 @@ export function ScheduleForm() {
       setFormData((prev) => ({ ...prev, content: value }));
       if (errors.content) {
         setErrors((prev) => ({ ...prev, content: undefined }));
+      }
+    }
+  };
+
+  const handleEmojiSelect = (emoji: string) => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const newContent =
+        formData.content.substring(0, start) +
+        emoji +
+        formData.content.substring(end);
+
+      if (newContent.length <= MAX_CONTENT_LENGTH) {
+        setFormData((prev) => ({ ...prev, content: newContent }));
+        // Set cursor position after emoji
+        setTimeout(() => {
+          textarea.focus();
+          textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+        }, 0);
+      }
+    } else {
+      // Fallback: append to end
+      const newContent = formData.content + emoji;
+      if (newContent.length <= MAX_CONTENT_LENGTH) {
+        setFormData((prev) => ({ ...prev, content: newContent }));
       }
     }
   };
@@ -227,11 +286,11 @@ export function ScheduleForm() {
       // Send to each selected webhook independently
       const requests = selectedUrls.map(async (url) => {
         const formDataToSend = new FormData();
-        
+
         if (formData.image) {
           formDataToSend.append("Upload_Image", formData.image);
         }
-        
+
         formDataToSend.append("content", formData.content);
 
         // Send date as MM/DD/YYYY and time as hh:mm:ss AM/PM
@@ -302,137 +361,132 @@ export function ScheduleForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Image Upload */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium text-foreground">
-          Post Image <span className="text-destructive">*</span>
-        </Label>
-        <ImageUpload
-          value={formData.image}
-          onChange={(file) => {
-            setFormData((prev) => ({ ...prev, image: file }));
-            if (errors.image) {
-              setErrors((prev) => ({ ...prev, image: undefined }));
-            }
-          }}
-          error={errors.image}
-        />
-        {errors.image && (
-          <p className="text-xs text-destructive">{errors.image}</p>
-        )}
-      </div>
-
-      {/* Post Content */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label className="text-sm font-medium text-foreground">
-            Post Content <span className="text-destructive">*</span>
-          </Label>
-          <span
-            className={cn(
-              "text-xs tabular-nums",
-              formData.content.length > MAX_CONTENT_LENGTH * 0.9
-                ? "text-destructive"
-                : "text-muted-foreground"
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      {/* Form Section */}
+      <div className="bg-card rounded-xl border border-border p-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Select Business */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-foreground">
+              Select Business <span className="text-destructive">*</span>
+            </Label>
+            {accessibleBusinesses.length === 0 ? (
+              <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">
+                No businesses available. Contact your administrator for access.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {accessibleBusinesses.map((business) => {
+                  const isSelected = formData.selectedWebhooks.includes(business.id);
+                  return (
+                    <button
+                      key={business.id}
+                      type="button"
+                      onClick={() => handleWebhookToggle(business.id)}
+                      className={cn(
+                        "inline-flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors border",
+                        isSelected
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-card text-foreground border-border hover:border-primary"
+                      )}
+                    >
+                      <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+                        <span className="text-xs font-semibold">
+                          {business.label.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <span className="truncate max-w-[150px]">{business.label}</span>
+                      {isSelected && <X className="h-4 w-4" />}
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          >
-            {formData.content.length} / {MAX_CONTENT_LENGTH}
-          </span>
-        </div>
-        <Textarea
-          value={formData.content}
-          onChange={handleContentChange}
-          placeholder="Write your post content here..."
-          className="min-h-[120px] resize-none"
-        />
-        {errors.content && (
-          <p className="text-xs text-destructive">{errors.content}</p>
-        )}
-      </div>
+          </div>
 
-      {/* Select Business */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium text-foreground">
-          Select Business <span className="text-destructive">*</span>
-        </Label>
-        {accessibleBusinesses.length === 0 ? (
-          <p className="text-sm text-muted-foreground p-3 bg-muted rounded-md">
-            No businesses available. Contact your administrator for access.
-          </p>
-        ) : (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
+          {/* Post Content with Emoji Picker */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-medium text-foreground">
+                Post Content <span className="text-destructive">*</span>
+              </Label>
+              <span
                 className={cn(
-                  "w-full justify-between text-left font-normal",
-                  formData.selectedWebhooks.length === 0 && "text-muted-foreground"
+                  "text-xs tabular-nums",
+                  formData.content.length > MAX_CONTENT_LENGTH * 0.9
+                    ? "text-destructive"
+                    : "text-muted-foreground"
                 )}
               >
-                <span className="truncate">
-                  {formData.selectedWebhooks.length === 0
-                    ? "Select business..."
-                    : (() => {
-                        const selectedLabels = accessibleBusinesses
-                          .filter((w) => formData.selectedWebhooks.includes(w.id))
-                          .map((w) => w.label);
-                        if (selectedLabels.length === 1) {
-                          return selectedLabels[0];
-                        }
-                        return `${selectedLabels[0]}, +${selectedLabels.length - 1} more`;
-                      })()}
-                </span>
-                <ChevronDown className="ml-2 h-4 w-4 opacity-50 shrink-0" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-50 bg-popover border border-border shadow-lg" align="start">
-              <div className="max-h-[250px] overflow-y-auto p-2">
-                {accessibleBusinesses.map((business) => (
-                  <label
-                    key={business.id}
-                    className="flex items-center gap-3 cursor-pointer px-2 py-2 rounded-md hover:bg-muted transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.selectedWebhooks.includes(business.id)}
-                      onChange={() => handleWebhookToggle(business.id)}
-                      className="h-4 w-4 rounded border-border text-foreground focus:ring-foreground"
-                    />
-                    <span className="text-sm text-foreground">{business.label}</span>
-                  </label>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        )}
-        {formData.selectedWebhooks.length === 0 && accessibleBusinesses.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            Please select at least one business
-          </p>
-        )}
+                {formData.content.length} / {MAX_CONTENT_LENGTH}
+              </span>
+            </div>
+            <Textarea
+              ref={textareaRef}
+              value={formData.content}
+              onChange={handleContentChange}
+              placeholder="Write your post content here..."
+              className="min-h-[150px] resize-none"
+            />
+            <div className="flex items-center gap-2 border-t border-border pt-2">
+              <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+            </div>
+            {errors.content && (
+              <p className="text-xs text-destructive">{errors.content}</p>
+            )}
+          </div>
+
+          {/* Image Upload */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-foreground">
+              Post Image <span className="text-destructive">*</span>
+            </Label>
+            <ImageUpload
+              value={formData.image}
+              onChange={(file) => {
+                setFormData((prev) => ({ ...prev, image: file }));
+                if (errors.image) {
+                  setErrors((prev) => ({ ...prev, image: undefined }));
+                }
+              }}
+              error={errors.image}
+            />
+            {errors.image && (
+              <p className="text-xs text-destructive">{errors.image}</p>
+            )}
+          </div>
+
+          {/* Schedule Date & Time */}
+          <div className="grid grid-cols-2 gap-4">
+            <DatePickerField
+              value={formData.scheduledDate}
+              onChange={(date) => setFormData((prev) => ({ ...prev, scheduledDate: date }))}
+            />
+            <TimePickerField
+              value={formData.scheduledTime}
+              onChange={(time) => setFormData((prev) => ({ ...prev, scheduledTime: time }))}
+            />
+          </div>
+
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={!isFormValid || isSubmitting}
+          >
+            {isSubmitting ? "Scheduling..." : "Schedule Post"}
+          </Button>
+        </form>
       </div>
 
-      {/* Schedule Date */}
-      <DatePickerField
-        value={formData.scheduledDate}
-        onChange={(date) => setFormData((prev) => ({ ...prev, scheduledDate: date }))}
-      />
-
-      {/* Schedule Time */}
-      <TimePickerField
-        value={formData.scheduledTime}
-        onChange={(time) => setFormData((prev) => ({ ...prev, scheduledTime: time }))}
-      />
-
-      {/* Submit Button */}
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={!isFormValid || isSubmitting}
-      >
-        {isSubmitting ? "Submitting..." : "Submit Post"}
-      </Button>
-    </form>
+      {/* Preview Section */}
+      <div className="bg-card rounded-xl border border-border p-6">
+        <PostPreview
+          image={formData.image}
+          content={formData.content}
+          businessName={selectedBusinessName}
+        />
+      </div>
+    </div>
   );
 }

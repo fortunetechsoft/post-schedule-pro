@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef } from "react";
 import { format, startOfToday } from "date-fns";
-import { CalendarIcon, Check, ChevronDown, X } from "lucide-react";
+import { CalendarIcon, Check, ChevronDown, X, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "./ImageUpload";
 import { EmojiPicker } from "./EmojiPicker";
@@ -404,7 +404,7 @@ export function ScheduleForm() {
             )}
           </div>
 
-          {/* Post Content with Emoji Picker */}
+          {/* Post Content with Emoji Picker and Image Upload */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-sm font-medium text-foreground">
@@ -430,27 +430,54 @@ export function ScheduleForm() {
             />
             <div className="flex items-center gap-2 border-t border-border pt-2">
               <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+              
+              {/* Camera/Image Upload Button */}
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setFormData((prev) => ({ ...prev, image: file }));
+                    if (errors.image) {
+                      setErrors((prev) => ({ ...prev, image: undefined }));
+                    }
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  id="image-upload-input"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    "h-9 w-9",
+                    formData.image && "text-primary"
+                  )}
+                >
+                  <Camera className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              {/* Show selected image name */}
+              {formData.image && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="truncate max-w-[150px]">{formData.image.name}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={() => setFormData((prev) => ({ ...prev, image: null }))}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
             {errors.content && (
               <p className="text-xs text-destructive">{errors.content}</p>
             )}
-          </div>
-
-          {/* Image Upload */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-foreground">
-              Post Image <span className="text-destructive">*</span>
-            </Label>
-            <ImageUpload
-              value={formData.image}
-              onChange={(file) => {
-                setFormData((prev) => ({ ...prev, image: file }));
-                if (errors.image) {
-                  setErrors((prev) => ({ ...prev, image: undefined }));
-                }
-              }}
-              error={errors.image}
-            />
             {errors.image && (
               <p className="text-xs text-destructive">{errors.image}</p>
             )}

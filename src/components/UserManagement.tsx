@@ -39,20 +39,23 @@ export function UserManagement() {
   
   // Add form state
   const [newUsername, setNewUsername] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState<"master" | "user">("user");
   const [newBusinessAccess, setNewBusinessAccess] = useState<string[]>([]);
   
   // Edit form state
   const [editUsername, setEditUsername] = useState("");
+  const [editEmail, setEditEmail] = useState("");
   const [editPassword, setEditPassword] = useState("");
   const [editRole, setEditRole] = useState<"master" | "user">("user");
   const [editBusinessAccess, setEditBusinessAccess] = useState<string[]>([]);
 
   const handleAdd = async () => {
-    if (newUsername.trim() && newPassword.trim()) {
-      await addUser(newUsername.trim(), newPassword.trim(), newRole, newBusinessAccess);
+    if (newUsername.trim() && newEmail.trim() && newPassword.trim()) {
+      await addUser(newUsername.trim(), newEmail.trim(), newPassword.trim(), newRole, newBusinessAccess);
       setNewUsername("");
+      setNewEmail("");
       setNewPassword("");
       setNewRole("user");
       setNewBusinessAccess([]);
@@ -63,14 +66,15 @@ export function UserManagement() {
   const handleEdit = (user: User) => {
     setEditingId(user.id);
     setEditUsername(user.username);
+    setEditEmail(user.email || "");
     setEditPassword(user.password);
     setEditRole(user.role);
     setEditBusinessAccess(user.businessAccess);
   };
 
   const handleSaveEdit = async () => {
-    if (editingId && editUsername.trim() && editPassword.trim()) {
-      await updateUser(editingId, editUsername.trim(), editPassword.trim(), editRole, editBusinessAccess);
+    if (editingId && editUsername.trim() && editEmail.trim() && editPassword.trim()) {
+      await updateUser(editingId, editUsername.trim(), editEmail.trim(), editPassword.trim(), editRole, editBusinessAccess);
       setEditingId(null);
     }
   };
@@ -132,6 +136,16 @@ export function UserManagement() {
                 />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="new-email">Email</Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="Enter email"
+                />
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="new-password">Password</Label>
                 <Input
                   id="new-password"
@@ -179,7 +193,7 @@ export function UserManagement() {
                 <Button variant="outline" onClick={() => setIsAddOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={handleAdd} disabled={!newUsername.trim() || !newPassword.trim()}>
+                <Button onClick={handleAdd} disabled={!newUsername.trim() || !newEmail.trim() || !newPassword.trim()}>
                   Add User
                 </Button>
               </div>
@@ -205,6 +219,13 @@ export function UserManagement() {
                     value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value)}
                     placeholder="Username"
+                    className="h-8"
+                  />
+                  <Input
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    placeholder="Email"
+                    type="email"
                     className="h-8"
                   />
                   <Input
@@ -263,6 +284,9 @@ export function UserManagement() {
                         {user.role === "master" ? "Master" : "User"}
                       </span>
                     </div>
+                    {user.email && (
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       Access: {user.businessAccess.length === 0 
                         ? "No businesses" 

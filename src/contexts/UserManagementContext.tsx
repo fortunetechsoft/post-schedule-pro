@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 export interface User {
   id: string;
   username: string;
+  email: string;
   password: string;
   role: "master" | "user";
   businessAccess: string[];
@@ -11,8 +12,8 @@ export interface User {
 interface UserManagementContextType {
   users: User[];
   loading: boolean;
-  addUser: (username: string, password: string, role: "master" | "user", businessAccess: string[]) => Promise<void>;
-  updateUser: (id: string, username: string, password: string, role: "master" | "user", businessAccess: string[]) => Promise<void>;
+  addUser: (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[]) => Promise<void>;
+  updateUser: (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[]) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
   refreshUsers: () => Promise<void>;
 }
@@ -65,16 +66,16 @@ export function UserManagementProvider({ children }: { children: ReactNode }) {
     fetchUsers();
   }, [fetchUsers]);
 
-  const addUser = async (username: string, password: string, role: "master" | "user", businessAccess: string[]) => {
+  const addUser = async (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[]) => {
     const id = `user_${Date.now()}`;
-    const newUsers = [...users, { id, username, password, role, businessAccess }];
+    const newUsers = [...users, { id, username, email, password, role, businessAccess }];
     setUsers(newUsers);
     await saveUsers(newUsers);
   };
 
-  const updateUser = async (id: string, username: string, password: string, role: "master" | "user", businessAccess: string[]) => {
+  const updateUser = async (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[]) => {
     const newUsers = users.map((u) =>
-      u.id === id ? { ...u, username, password, role, businessAccess } : u
+      u.id === id ? { ...u, username, email, password, role, businessAccess } : u
     );
     setUsers(newUsers);
     await saveUsers(newUsers);

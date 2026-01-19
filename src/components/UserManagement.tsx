@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useUserManagement, User } from "@/contexts/UserManagementContext";
 import { useBusinesses } from "@/contexts/BusinessContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2, X, Check, Users } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Check, Users, Camera, User as UserIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +43,7 @@ export function UserManagement() {
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState<"master" | "user">("user");
   const [newBusinessAccess, setNewBusinessAccess] = useState<string[]>([]);
+  const [newProfilePicture, setNewProfilePicture] = useState<string | undefined>(undefined);
   
   // Edit form state
   const [editUsername, setEditUsername] = useState("");
@@ -50,15 +51,36 @@ export function UserManagement() {
   const [editPassword, setEditPassword] = useState("");
   const [editRole, setEditRole] = useState<"master" | "user">("user");
   const [editBusinessAccess, setEditBusinessAccess] = useState<string[]>([]);
+  const [editProfilePicture, setEditProfilePicture] = useState<string | undefined>(undefined);
+
+  // File input refs
+  const newProfileInputRef = useRef<HTMLInputElement>(null);
+  const editProfileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>, isEdit: boolean) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (isEdit) {
+          setEditProfilePicture(reader.result as string);
+        } else {
+          setNewProfilePicture(reader.result as string);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleAdd = async () => {
     if (newUsername.trim() && newEmail.trim() && newPassword.trim()) {
-      await addUser(newUsername.trim(), newEmail.trim(), newPassword.trim(), newRole, newBusinessAccess);
+      await addUser(newUsername.trim(), newEmail.trim(), newPassword.trim(), newRole, newBusinessAccess, newProfilePicture);
       setNewUsername("");
       setNewEmail("");
       setNewPassword("");
       setNewRole("user");
       setNewBusinessAccess([]);
+      setNewProfilePicture(undefined);
       setIsAddOpen(false);
     }
   };
@@ -70,17 +92,20 @@ export function UserManagement() {
     setEditPassword(user.password);
     setEditRole(user.role);
     setEditBusinessAccess(user.businessAccess);
+    setEditProfilePicture(user.profilePicture);
   };
 
   const handleSaveEdit = async () => {
     if (editingId && editUsername.trim() && editEmail.trim() && editPassword.trim()) {
-      await updateUser(editingId, editUsername.trim(), editEmail.trim(), editPassword.trim(), editRole, editBusinessAccess);
+      await updateUser(editingId, editUsername.trim(), editEmail.trim(), editPassword.trim(), editRole, editBusinessAccess, editProfilePicture);
       setEditingId(null);
+      setEditProfilePicture(undefined);
     }
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
+    setEditProfilePicture(undefined);
   };
 
   const toggleBusinessAccess = (businessId: string, isEdit: boolean) => {
@@ -126,6 +151,53 @@ export function UserManagement() {
               <DialogTitle>Add New User</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pt-4">
+              {/* Profile Picture Upload */}
+              <div className="space-y-2">
+                <Label>Profile Picture</Label>
+                <div className="flex items-center gap-4">
+                  <div 
+                    className="h-16 w-16 rounded-full bg-muted flex items-center justify-center overflow-hidden border-2 border-dashed border-border cursor-pointer hover:border-primary transition-colors"
+                    onClick={() => newProfileInputRef.current?.click()}
+                  >
+                    {newProfilePicture ? (
+                      <img src={newProfilePicture} alt="Profile" className="h-full w-full object-cover" />
+                    ) : (
+                      <UserIcon className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => newProfileInputRef.current?.click()}
+                      className="gap-2"
+                    >
+                      <Camera className="h-4 w-4" />
+                      Upload Photo
+                    </Button>
+                    {newProfilePicture && (
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => setNewProfilePicture(undefined)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  <input
+                    ref={newProfileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleProfilePictureChange(e, false)}
+                  />
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="new-username">Username</Label>
                 <Input
@@ -215,6 +287,47 @@ export function UserManagement() {
             >
               {editingId === user.id ? (
                 <div className="flex-1 space-y-2">
+                  {/* Edit Profile Picture */}
+                  <div className="flex items-center gap-3">
+                    <div 
+                      className="h-10 w-10 rounded-full bg-muted flex items-center justify-center overflow-hidden border border-border cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => editProfileInputRef.current?.click()}
+                    >
+                      {editProfilePicture ? (
+                        <img src={editProfilePicture} alt="Profile" className="h-full w-full object-cover" />
+                      ) : (
+                        <UserIcon className="h-5 w-5 text-muted-foreground" />
+                      )}
+                    </div>
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => editProfileInputRef.current?.click()}
+                      className="gap-1 h-7 text-xs"
+                    >
+                      <Camera className="h-3 w-3" />
+                      Change
+                    </Button>
+                    {editProfilePicture && (
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setEditProfilePicture(undefined)}
+                        className="text-destructive hover:text-destructive h-7 text-xs"
+                      >
+                        Remove
+                      </Button>
+                    )}
+                    <input
+                      ref={editProfileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleProfilePictureChange(e, true)}
+                    />
+                  </div>
                   <Input
                     value={editUsername}
                     onChange={(e) => setEditUsername(e.target.value)}
@@ -271,6 +384,14 @@ export function UserManagement() {
                 </div>
               ) : (
                 <>
+                  {/* User Profile Picture */}
+                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center overflow-hidden border border-border shrink-0">
+                    {user.profilePicture ? (
+                      <img src={user.profilePicture} alt={user.username} className="h-full w-full object-cover" />
+                    ) : (
+                      <UserIcon className="h-5 w-5 text-muted-foreground" />
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-foreground truncate">

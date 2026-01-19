@@ -4,6 +4,7 @@ import { CalendarIcon, Check, ChevronDown, X, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "./ImageUpload";
 import { EmojiPicker } from "./EmojiPicker";
+import { HashtagSuggestions } from "./HashtagSuggestions";
 import { PostPreview } from "./PostPreview";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -244,26 +245,34 @@ export function ScheduleForm() {
   };
 
   const handleEmojiSelect = (emoji: string) => {
+    insertAtCursor(emoji);
+  };
+
+  const handleHashtagSelect = (hashtag: string) => {
+    insertAtCursor(hashtag);
+  };
+
+  const insertAtCursor = (text: string) => {
     const textarea = textareaRef.current;
     if (textarea) {
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
       const newContent =
         formData.content.substring(0, start) +
-        emoji +
+        text +
         formData.content.substring(end);
 
       if (newContent.length <= MAX_CONTENT_LENGTH) {
         setFormData((prev) => ({ ...prev, content: newContent }));
-        // Set cursor position after emoji
+        // Set cursor position after inserted text
         setTimeout(() => {
           textarea.focus();
-          textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+          textarea.setSelectionRange(start + text.length, start + text.length);
         }, 0);
       }
     } else {
       // Fallback: append to end
-      const newContent = formData.content + emoji;
+      const newContent = formData.content + text;
       if (newContent.length <= MAX_CONTENT_LENGTH) {
         setFormData((prev) => ({ ...prev, content: newContent }));
       }
@@ -430,6 +439,7 @@ export function ScheduleForm() {
             />
             <div className="flex items-center gap-2 border-t border-border pt-2">
               <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+              <HashtagSuggestions onHashtagSelect={handleHashtagSelect} />
               
               {/* Camera/Image Upload Button */}
               <div className="relative">

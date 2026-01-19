@@ -16,9 +16,11 @@ interface Business {
 interface User {
   id: string;
   username: string;
+  email: string;
   password: string;
   role: "master" | "user";
   businessAccess: string[]; // Array of business IDs
+  profilePicture?: string;
 }
 
 async function getAccessToken(): Promise<string> {
@@ -212,13 +214,15 @@ serve(async (req) => {
       }
 
       case "getUsers": {
-        const rows = await getSheetData(accessToken, "Users!A2:E");
+        const rows = await getSheetData(accessToken, "Users!A2:G");
         const users: User[] = rows.map((row, index) => ({
           id: row[0] || `user_${index}`,
           username: row[1] || "",
           password: row[2] || "",
           role: (row[3] as "master" | "user") || "user",
           businessAccess: row[4] ? row[4].split(",").map(s => s.trim()) : [],
+          email: row[5] || "",
+          profilePicture: row[6] || undefined,
         })).filter(u => u.username && u.password);
         console.log("Fetched users:", users.length);
         return new Response(JSON.stringify({ users }), {
@@ -229,8 +233,8 @@ serve(async (req) => {
       case "saveUsers": {
         const users: User[] = data.users;
         const values = [
-          ["ID", "Username", "Password", "Role", "Business Access"],
-          ...users.map((u) => [u.id, u.username, u.password, u.role, u.businessAccess.join(",")]),
+          ["ID", "Username", "Password", "Role", "Business Access", "Email", "Profile Picture"],
+          ...users.map((u) => [u.id, u.username, u.password, u.role, u.businessAccess.join(","), u.email || "", u.profilePicture || ""]),
         ];
         await clearAndUpdateSheet(accessToken, "Users", values);
         console.log("Saved users:", users.length);
@@ -241,7 +245,7 @@ serve(async (req) => {
 
       case "validateLogin": {
         const { username, password } = data;
-        const rows = await getSheetData(accessToken, "Users!A2:E");
+        const rows = await getSheetData(accessToken, "Users!A2:G");
         const user = rows.find((row) => row[1] === username && row[2] === password);
         
         if (user) {
@@ -251,6 +255,8 @@ serve(async (req) => {
             password: user[2],
             role: user[3] as "master" | "user",
             businessAccess: user[4] ? user[4].split(",").map(s => s.trim()) : [],
+            email: user[5] || "",
+            profilePicture: user[6] || undefined,
           };
           console.log("Login successful for:", username);
           return new Response(JSON.stringify({ valid: true, user: userData }), {

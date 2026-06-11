@@ -1,23 +1,38 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { format, startOfToday } from "date-fns";
-import { CalendarIcon, Check, ChevronDown, X, Camera } from "lucide-react";
+import { CalendarIcon, Check, ChevronDown, ChevronsUpDown, X, Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "./ImageUpload";
 import { EmojiPicker } from "./EmojiPicker";
 import { HashtagSuggestions } from "./HashtagSuggestions";
+import { VoiceInput } from "./VoiceInput";
 import { PostPreview } from "./PostPreview";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
+import { useBusinesses } from "@/contexts/BusinessContext";
+import { useMasterWebhooks } from "@/contexts/MasterWebhookContext";
+import { useAccounts } from "@/contexts/AccountContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { UnifiedDateTimePicker } from "./UnifiedDateTimePicker";
+import { API_BASE_URL } from "@/lib/api-config";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useBusinesses } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 const MAX_CONTENT_LENGTH = 1500;
 
@@ -40,132 +55,21 @@ const generateTimeOptions = () => {
 
 const TIME_OPTIONS = generateTimeOptions();
 
-// DatePicker with auto-close and today highlighting
-function DatePickerField({
-  value,
-  onChange,
-}: {
-  value: Date | undefined;
-  onChange: (date: Date | undefined) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const today = startOfToday();
 
-  return (
-    <div className="space-y-2">
-      <Label className="text-sm font-medium text-foreground">
-        Schedule Date <span className="text-destructive">*</span>
-      </Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              "w-full justify-start text-left font-normal",
-              !value && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {value ? format(value, "MMM d, yyyy") : <span>Pick a date</span>}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={value}
-            onSelect={(date) => {
-              onChange(date);
-              setOpen(false);
-            }}
-            disabled={(date) => date < today}
-            defaultMonth={today}
-            today={today}
-            initialFocus
-            className="pointer-events-auto"
-          />
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-}
 
-// TimePicker with minute intervals and search
-function TimePickerField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (time: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
 
-  const filteredOptions = useMemo(() => {
-    if (!search) return TIME_OPTIONS;
-    return TIME_OPTIONS.filter((opt) =>
-      opt.label.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [search]);
-
-  return (
-    <div className="space-y-2">
-      <Label className="text-sm font-medium text-foreground">
-        Schedule Time <span className="text-destructive">*</span>
-      </Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              "w-full justify-start text-left font-normal",
-              !value && "text-muted-foreground"
-            )}
-          >
-            {value || <span>Pick a time</span>}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[200px] p-2" align="start">
-          <Input
-            placeholder="Search time..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="mb-2"
-          />
-          <div className="max-h-[200px] overflow-y-auto">
-            {filteredOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={cn(
-                  "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors rounded",
-                  value === option.value && "bg-muted font-medium"
-                )}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                  setSearch("");
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-}
 
 type CTAType = "CALL_NOW" | "LEARN_MORE" | null;
 
 interface FormData {
   image: File | null;
+  imageUrl?: string;
   content: string;
   ctaType: CTAType;
   websiteUrl: string;
   scheduledDate: Date | undefined;
   scheduledTime: string;
-  selectedWebhooks: string[];
+  selectedBusiness: string;
 }
 
 interface FormErrors {
@@ -179,9 +83,13 @@ interface FormErrors {
 }
 
 export function ScheduleForm() {
-  const { businesses, loading } = useBusinesses();
-  const { userData, userRole } = useAuth();
+  const { businesses, loading, updateBusiness } = useBusinesses();
+  const { masterWebhooks } = useMasterWebhooks();
+  const { accounts } = useAccounts();
+  const { userRole, userData } = useAuth();
+  const { toast } = useToast();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Filter businesses based on user access
   const accessibleBusinesses = useMemo(() => {
@@ -201,36 +109,126 @@ export function ScheduleForm() {
     websiteUrl: "",
     scheduledDate: undefined,
     scheduledTime: "",
-    selectedWebhooks: [],
+    selectedBusiness: "",
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Image Upload State
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const processImageUpload = async (file: File) => {
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    // Simulate upload progress for UX
+    const interval = setInterval(() => {
+      setUploadProgress((prev) => {
+        if (prev >= 95) {
+          clearInterval(interval);
+          return 99;
+        }
+        return prev + 5;
+      });
+    }, 100);
+
+    try {
+      const formDataPayload = new FormData();
+      formDataPayload.append('file', file);
+
+      // Add header for business name folder organization
+      const headers: HeadersInit = {};
+      const businessName = accessibleBusinesses.find(b => b.id === formData.selectedBusiness)?.label;
+      if (businessName) {
+        headers['X-Business-Name'] = businessName;
+      }
+
+      // Actual upload to server
+      const response = await fetch(`${API_BASE_URL}/api/upload`, {
+        method: 'POST',
+        headers: headers,
+        body: formDataPayload,
+      });
+
+      if (!response.ok) throw new Error('Upload failed');
+
+      const data = await response.json();
+
+      // Complete
+      clearInterval(interval);
+      setUploadProgress(100);
+
+      // Update form with URL
+      setFormData(prev => ({ ...prev, imageUrl: data.url }));
+
+      toast({
+        title: "Image uploaded",
+        description: "Image successfully saved to server",
+      });
+
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Upload Failed",
+        description: "Could not upload image to server. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  useEffect(() => {
+    if (formData.image) {
+      const url = URL.createObjectURL(formData.image);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [formData.image]);
 
   const isFormValid = useMemo(() => {
     if (!formData.image) return false;
     if (!formData.content.trim() || formData.content.length > MAX_CONTENT_LENGTH) return false;
     if (!formData.scheduledDate) return false;
     if (!formData.scheduledTime) return false;
-    if (formData.selectedWebhooks.length === 0) return false;
+    if (!formData.selectedBusiness) return false;
     return true;
   }, [formData]);
 
   const selectedBusinessName = useMemo(() => {
-    if (formData.selectedWebhooks.length === 0) return undefined;
+    if (!formData.selectedBusiness) return undefined;
     const business = accessibleBusinesses.find(
-      (b) => b.id === formData.selectedWebhooks[0]
+      (b) => b.id === formData.selectedBusiness
     );
     return business?.label;
-  }, [formData.selectedWebhooks, accessibleBusinesses]);
+  }, [formData.selectedBusiness, accessibleBusinesses]);
 
-  const handleWebhookToggle = (webhookId: string) => {
+  // Get hashtags from the selected business
+  const businessHashtags = useMemo(() => {
+    if (!formData.selectedBusiness) return [];
+    const business = businesses.find(
+      (b) => b.id === formData.selectedBusiness
+    );
+    if (!business || !business.hashtags) return [];
+    // Parse comma-separated hashtags
+    return business.hashtags
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(tag => tag.length > 0)
+      .map(tag => tag.startsWith('#') ? tag : `#${tag}`);
+  }, [formData.selectedBusiness, businesses]);
+
+  const handleBusinessChange = (businessId: string) => {
     setFormData((prev) => ({
       ...prev,
-      selectedWebhooks: prev.selectedWebhooks.includes(webhookId)
-        ? prev.selectedWebhooks.filter((id) => id !== webhookId)
-        : [...prev.selectedWebhooks, webhookId],
+      selectedBusiness: businessId,
     }));
   };
 
@@ -251,6 +249,44 @@ export function ScheduleForm() {
   const handleHashtagSelect = (hashtag: string) => {
     insertAtCursor(hashtag);
   };
+
+  const handleAddHashtag = async (newHashtag: string) => {
+    if (!formData.selectedBusiness) return;
+
+    const business = businesses.find(b => b.id === formData.selectedBusiness);
+    if (!business) return;
+
+    // Add new hashtag to existing hashtags
+    const currentHashtags = business.hashtags || '';
+    const hashtagsArray = currentHashtags
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(tag => tag.length > 0);
+
+    // Don't add if it already exists
+    const normalizedNew = newHashtag.toLowerCase();
+    if (hashtagsArray.some(tag => tag.toLowerCase() === normalizedNew)) {
+      toast({
+        title: "Hashtag already exists",
+        description: `${newHashtag} is already added to this business.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Add the new hashtag
+    hashtagsArray.push(newHashtag);
+    const updatedHashtags = hashtagsArray.join(',');
+
+    // Update the business
+    await updateBusiness(business.id, business.label, business.masterWebhookId, updatedHashtags, business.locationId || '', business.accountId || '', business.logo);
+
+    toast({
+      title: "Hashtag added!",
+      description: `${newHashtag} has been added to ${business.label}`,
+    });
+  };
+
 
   const insertAtCursor = (text: string) => {
     const textarea = textareaRef.current;
@@ -287,41 +323,126 @@ export function ScheduleForm() {
     setIsSubmitting(true);
 
     try {
-      // Get selected webhook URLs from accessible businesses
-      const selectedUrls = accessibleBusinesses
-        .filter((business) => formData.selectedWebhooks.includes(business.id))
-        .map((business) => business.url);
+      const businessId = formData.selectedBusiness;
+      if (!businessId) {
+        throw new Error("Please select a business");
+      }
 
-      // Send to each selected webhook independently
-      const requests = selectedUrls.map(async (url) => {
-        const formDataToSend = new FormData();
+      const business = businesses.find(b => b.id === businessId);
+      if (!business) {
+        throw new Error(`Business with ID ${businessId} not found`);
+      }
 
-        if (formData.image) {
-          formDataToSend.append("Upload_Image", formData.image);
+      const masterWebhook = masterWebhooks.find(mw => mw.id === business.masterWebhookId);
+      if (!masterWebhook) {
+        throw new Error(`No Master Webhook found for business: ${business.label}`);
+      }
+
+      const payload = new FormData();
+      payload.append("master_webhook_id", masterWebhook.id);
+      payload.append("business_id", business.id);
+      payload.append("business_name", business.label);
+      payload.append("user_id", userData?.id || "unknown");
+      payload.append("content", formData.content);
+
+      // Add new business fields to webhook payload
+      payload.append("location_id", business.locationId || "");
+
+      // Handle Account ID and Name
+      const businessAccountId = business.accountId || "";
+      payload.append("account_id", businessAccountId); // Keep existing behavior for ID
+
+      // Lookup Account Name
+      let accountName = "";
+      if (businessAccountId) {
+        // First try to find by customId (the user facing ID e.g. ACC-123)
+        // because that is what we stored in business.accountId
+        const account = accounts.find(a => a.customId === businessAccountId);
+        if (account) {
+          accountName = account.name;
         }
+      }
+      payload.append("account_name", accountName);
 
-        formDataToSend.append("content", formData.content);
+      if (formData.scheduledDate && formData.scheduledTime) {
+        // Combine date and time into a single Date object
+        const [timePart, period] = formData.scheduledTime.split(' ');
+        let [hours, minutes] = timePart.split(':').map(Number);
+        if (period === 'PM' && hours !== 12) hours += 12;
+        if (period === 'AM' && hours === 12) hours = 0;
 
-        // Send date as MM/DD/YYYY and time as hh:mm:ss AM/PM
-        formDataToSend.append("schedule_date", format(formData.scheduledDate!, "MM/dd/yyyy"));
-        formDataToSend.append("schedule_time", formData.scheduledTime);
+        const scheduledDateTime = new Date(formData.scheduledDate);
+        scheduledDateTime.setHours(hours, minutes, 0, 0);
 
-        // Use no-cors mode to handle CORS restrictions on webhook endpoints
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          body: formDataToSend,
-        });
+        // Format DATE as: M/D/YYYY (e.g., 1/19/2026)
+        const month = scheduledDateTime.getMonth() + 1;
+        const day = scheduledDateTime.getDate();
+        const year = scheduledDateTime.getFullYear();
+        let hour12 = scheduledDateTime.getHours();
+        const minute = scheduledDateTime.getMinutes();
+        const second = scheduledDateTime.getSeconds();
+        const ampm = hour12 >= 12 ? 'PM' : 'AM';
+        hour12 = hour12 % 12;
+        hour12 = hour12 ? hour12 : 12; // the hour '0' should be '12'
 
-        return true;
+        // Format DATE as: M/D/YYYY (e.g., 1/19/2026)
+        const formattedDate = `${month}/${day}/${year}`;
+
+        // Format TIME as: h:mm:ss AM/PM (e.g., 3:05:00 PM)
+        const formattedTime = `${hour12}:${minute.toString().padStart(2, '0')}:${second.toString().padStart(2, '0')} ${ampm}`;
+
+        // Send as SEPARATE fields
+        payload.append("scheduled_date", formattedDate);
+        payload.append("scheduled_time", formattedTime);
+      }
+      payload.append("is_scheduled", String(!!formData.scheduledDate));
+
+      if (formData.image) {
+        payload.append("image", formData.image);
+        // Ensure image_url is sent, with a fallback if missing (though the UI forces upload)
+        if (formData.imageUrl) {
+          payload.append("image_url", formData.imageUrl);
+        } else {
+          // Fallback if somehow upload didn't finish or failed but they clicked submit (which shouldn't happen ideally)
+          // or if they are testing without a real backend response yet.
+          // However, to satisfy the user request "send any Demi URL":
+          payload.append("image_url", "https://add-your-image-url-here.com/placeholder.jpg");
+        }
+      }
+
+      const response = await fetch(masterWebhook.url, {
+        method: "POST",
+        body: payload,
       });
 
-      await Promise.all(requests);
+      if (!response.ok) {
+        throw new Error(`Webhook responded with status: ${response.status}`);
+      }
 
-      setIsSuccess(true);
+      toast({
+        title: "Post Scheduled",
+        description: "Your post has been scheduled successfully.",
+        variant: "default",
+      });
+
+      // Partial reset: Clear content/image but keep Business/Date/Time
+      setFormData((prev) => ({
+        ...prev,
+        image: null,
+        imageUrl: undefined,
+        content: "",
+        ctaType: null,
+        websiteUrl: "",
+        // Keep selectedBusiness, scheduledDate, scheduledTime
+      }));
+
     } catch (error) {
       console.error("Submission error:", error);
-      setErrors({ content: "Failed to submit. Please try again." });
+      toast({
+        title: "Submission Failed",
+        description: (error as Error).message || "An unexpected error occurred.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -335,48 +456,17 @@ export function ScheduleForm() {
     );
   }
 
-  if (isSuccess) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in">
-        <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mb-4">
-          <Check className="w-6 h-6 text-success" />
-        </div>
-        <h2 className="text-xl font-semibold text-foreground mb-2">
-          Post Scheduled
-        </h2>
-        <p className="text-sm text-muted-foreground max-w-xs">
-          Your post has been scheduled successfully and will be published at the specified time.
-        </p>
-        <Button
-          variant="outline"
-          className="mt-6"
-          onClick={() => {
-            setIsSuccess(false);
-            setFormData({
-              image: null,
-              content: "",
-              ctaType: null,
-              websiteUrl: "",
-              scheduledDate: undefined,
-              scheduledTime: "",
-              selectedWebhooks: [],
-            });
-          }}
-        >
-          Schedule Another Post
-        </Button>
-      </div>
-    );
-  }
+  // Success screen removed as requested - form stays visible
+
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      {/* Form Section */}
-      <div className="bg-card rounded-xl border border-border p-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr_30%] gap-6">
+      {/* Form Section - 70% on desktop, full width on mobile */}
+      <div className="bg-card rounded-xl border border-border p-6 order-1 lg:order-1">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Select Business */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-foreground">
+          <div className="space-y-3">
+            <Label className="text-base font-semibold text-foreground">
               Select Business <span className="text-destructive">*</span>
             </Label>
             {accessibleBusinesses.length === 0 ? (
@@ -384,32 +474,21 @@ export function ScheduleForm() {
                 No businesses available. Contact your administrator for access.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {accessibleBusinesses.map((business) => {
-                  const isSelected = formData.selectedWebhooks.includes(business.id);
-                  return (
-                    <button
-                      key={business.id}
-                      type="button"
-                      onClick={() => handleWebhookToggle(business.id)}
-                      className={cn(
-                        "inline-flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors border",
-                        isSelected
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-card text-foreground border-border hover:border-primary"
-                      )}
-                    >
-                      <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-                        <span className="text-xs font-semibold">
-                          {business.label.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <span className="truncate max-w-[150px]">{business.label}</span>
-                      {isSelected && <X className="h-4 w-4" />}
-                    </button>
-                  );
-                })}
-              </div>
+              <Select
+                value={formData.selectedBusiness}
+                onValueChange={handleBusinessChange}
+              >
+                <SelectTrigger className="w-full h-11 text-base">
+                  <SelectValue placeholder="Select a business" />
+                </SelectTrigger>
+                <SelectContent>
+                  {accessibleBusinesses.map((business) => (
+                    <SelectItem key={business.id} value={business.id}>
+                      {business.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           </div>
 
@@ -439,46 +518,113 @@ export function ScheduleForm() {
             />
             <div className="flex items-center gap-2 border-t border-border pt-2">
               <EmojiPicker onEmojiSelect={handleEmojiSelect} />
-              <HashtagSuggestions onHashtagSelect={handleHashtagSelect} />
-              
+              <HashtagSuggestions
+                onHashtagSelect={handleHashtagSelect}
+                customHashtags={businessHashtags}
+                businessName={selectedBusinessName}
+                onAddHashtag={handleAddHashtag}
+                disabled={userRole !== 'master' && !userData?.hashtagAccess}
+              />
+
               {/* Camera/Image Upload Button */}
-              <div className="relative">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null;
-                    setFormData((prev) => ({ ...prev, image: file }));
-                    if (errors.image) {
-                      setErrors((prev) => ({ ...prev, image: undefined }));
+              <div>
+                <ImageUpload
+                  value={formData.image}
+                  onChange={(file) => {
+                    if (file) {
+                      setFormData(prev => ({ ...prev, image: file, imageUrl: undefined }));
+                      if (errors.image) {
+                        setErrors(prev => ({ ...prev, image: undefined }));
+                      }
+                      // Trigger upload process immediately
+                      processImageUpload(file);
                     }
                   }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  id="image-upload-input"
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "h-9 w-9",
+                        formData.image && "text-primary"
+                      )}
+                    >
+                      <Camera className="h-5 w-5" />
+                    </Button>
+                  }
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "h-9 w-9",
-                    formData.image && "text-primary"
-                  )}
-                >
-                  <Camera className="h-5 w-5" />
-                </Button>
               </div>
-              
-              {/* Show selected image name */}
-              {formData.image && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="truncate max-w-[150px]">{formData.image.name}</span>
+
+              {/* Upload Progress or Selected Image */}
+              {(isUploading || formData.image) && (
+                <div className="flex items-center gap-3 text-sm text-muted-foreground p-3 border rounded-md bg-muted/30">
+                  {/* Progress Circle or Preview Image */}
+                  {isUploading ? (
+                    <div className="relative h-10 w-10 flex items-center justify-center">
+                      <svg className="transform -rotate-90 w-10 h-10">
+                        <circle
+                          className="text-muted/50 stroke-current"
+                          strokeWidth="3"
+                          stroke="currentColor"
+                          fill="transparent"
+                          r="16"
+                          cx="20"
+                          cy="20"
+                        />
+                        <circle
+                          className="text-primary stroke-current transition-all duration-300 ease-in-out"
+                          strokeWidth="3"
+                          strokeDasharray={2 * Math.PI * 16}
+                          strokeDashoffset={(2 * Math.PI * 16) - ((uploadProgress / 100) * (2 * Math.PI * 16))}
+                          strokeLinecap="round"
+                          stroke="currentColor"
+                          fill="transparent"
+                          r="16"
+                          cx="20"
+                          cy="20"
+                        />
+                      </svg>
+                      <span className="absolute text-[10px] font-bold">{uploadProgress}%</span>
+                    </div>
+                  ) : (
+                    previewUrl && (
+                      <img
+                        src={previewUrl}
+                        alt="Preview"
+                        className="h-10 w-10 object-cover rounded-md border"
+                      />
+                    )
+                  )}
+
+                  {/* Status Text or File Name */}
+                  <div className="flex-1 min-w-0">
+                    {isUploading ? (
+                      <div className="flex flex-col">
+                        <span className="font-medium text-foreground">Uploading image...</span>
+                        <span className="text-xs">Please wait for completion</span>
+                      </div>
+                    ) : (
+                      <span className="truncate block font-medium text-foreground">
+                        {(() => {
+                          if (!formData.image?.name) return "";
+                          // Truncate to first 2 words as requested
+                          const nameParts = formData.image.name.split(' ');
+                          if (nameParts.length <= 2) return formData.image.name;
+                          return nameParts.slice(0, 2).join(' ') + '...';
+                        })()}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Delete Button (disabled during upload) */}
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6"
-                    onClick={() => setFormData((prev) => ({ ...prev, image: null }))}
+                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    disabled={isUploading}
+                    onClick={() => setFormData((prev) => ({ ...prev, image: null, imageUrl: undefined }))}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -493,15 +639,13 @@ export function ScheduleForm() {
             )}
           </div>
 
-          {/* Schedule Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
-            <DatePickerField
-              value={formData.scheduledDate}
-              onChange={(date) => setFormData((prev) => ({ ...prev, scheduledDate: date }))}
-            />
-            <TimePickerField
-              value={formData.scheduledTime}
-              onChange={(time) => setFormData((prev) => ({ ...prev, scheduledTime: time }))}
+          {/* Schedule Date & Time - Sticky */}
+          <div className="sticky top-4 z-10 bg-card border border-border rounded-lg p-4 shadow-sm">
+            <UnifiedDateTimePicker
+              date={formData.scheduledDate}
+              time={formData.scheduledTime}
+              onDateChange={(date) => setFormData((prev) => ({ ...prev, scheduledDate: date }))}
+              onTimeChange={(time) => setFormData((prev) => ({ ...prev, scheduledTime: time }))}
             />
           </div>
 
@@ -516,12 +660,14 @@ export function ScheduleForm() {
         </form>
       </div>
 
-      {/* Preview Section */}
-      <div className="bg-card rounded-xl border border-border p-6">
+      {/* Preview Section - Fixed height to prevent image resizing */}
+      <div className="bg-card rounded-xl border border-border p-6 lg:sticky lg:top-6 order-2 lg:order-2 lg:max-h-[calc(100vh-3rem)] overflow-y-auto">
         <PostPreview
           image={formData.image}
+          imageUrl={previewUrl}
           content={formData.content}
           businessName={selectedBusinessName}
+          logoUrl={businesses.find(b => b.id === formData.selectedBusiness)?.logo}
         />
       </div>
     </div>

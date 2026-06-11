@@ -7,21 +7,25 @@ export interface User {
   password: string;
   role: "master" | "user";
   businessAccess: string[];
+  hashtagAccess?: boolean;
   profilePicture?: string;
 }
 
 interface UserManagementContextType {
   users: User[];
   loading: boolean;
-  addUser: (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], profilePicture?: string) => Promise<void>;
-  updateUser: (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], profilePicture?: string) => Promise<void>;
+  addUser: (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], hashtagAccess: boolean, profilePicture?: string) => Promise<void>;
+  updateUser: (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], hashtagAccess: boolean, profilePicture?: string) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
   refreshUsers: () => Promise<void>;
 }
 
 const UserManagementContext = createContext<UserManagementContextType | null>(null);
 
-const SHEETS_FUNCTION_URL = "https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync";
+import { GOOGLE_SHEETS_SYNC_URL } from "@/lib/api-config";
+
+// const SHEETS_FUNCTION_URL = "https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync";
+
 
 export function UserManagementProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
@@ -30,12 +34,12 @@ export function UserManagementProvider({ children }: { children: ReactNode }) {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(SHEETS_FUNCTION_URL, {
+      const response = await fetch(GOOGLE_SHEETS_SYNC_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "getUsers" }),
       });
-      
+
       const data = await response.json();
       if (data.users) {
         setUsers(data.users);
@@ -49,7 +53,7 @@ export function UserManagementProvider({ children }: { children: ReactNode }) {
 
   const saveUsers = async (updatedUsers: User[]) => {
     try {
-      await fetch(SHEETS_FUNCTION_URL, {
+      await fetch(GOOGLE_SHEETS_SYNC_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -67,16 +71,16 @@ export function UserManagementProvider({ children }: { children: ReactNode }) {
     fetchUsers();
   }, [fetchUsers]);
 
-  const addUser = async (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], profilePicture?: string) => {
+  const addUser = async (username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], hashtagAccess: boolean, profilePicture?: string) => {
     const id = `user_${Date.now()}`;
-    const newUsers = [...users, { id, username, email, password, role, businessAccess, profilePicture }];
+    const newUsers = [...users, { id, username, email, password, role, businessAccess, hashtagAccess, profilePicture }];
     setUsers(newUsers);
     await saveUsers(newUsers);
   };
 
-  const updateUser = async (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], profilePicture?: string) => {
+  const updateUser = async (id: string, username: string, email: string, password: string, role: "master" | "user", businessAccess: string[], hashtagAccess: boolean, profilePicture?: string) => {
     const newUsers = users.map((u) =>
-      u.id === id ? { ...u, username, email, password, role, businessAccess, profilePicture } : u
+      u.id === id ? { ...u, username, email, password, role, businessAccess, hashtagAccess, profilePicture } : u
     );
     setUsers(newUsers);
     await saveUsers(newUsers);

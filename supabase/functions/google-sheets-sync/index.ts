@@ -10,6 +10,12 @@ const SPREADSHEET_ID = "1FIudGOB0gVPloeMK66ug3LWvvBxzLqoGmIJXnpv39ts";
 interface Business {
   id: string;
   label: string;
+  masterWebhookId: string;
+}
+
+interface MasterWebhook {
+  id: string;
+  name: string;
   url: string;
 }
 
@@ -25,24 +31,24 @@ interface User {
 
 async function getAccessToken(): Promise<string> {
   const credentialsJson = Deno.env.get("GOOGLE_SHEETS_CREDENTIALS");
-  
+
   if (!credentialsJson) {
     throw new Error("GOOGLE_SHEETS_CREDENTIALS secret is not configured");
   }
-  
+
   let serviceAccountKey;
   try {
     serviceAccountKey = JSON.parse(credentialsJson);
   } catch (e) {
     throw new Error("GOOGLE_SHEETS_CREDENTIALS is not valid JSON. Please ensure you've pasted the entire service account key file content.");
   }
-  
+
   if (!serviceAccountKey.private_key || !serviceAccountKey.client_email) {
     throw new Error("GOOGLE_SHEETS_CREDENTIALS is missing required fields (private_key or client_email). Please use a Service Account JSON key, not an OAuth client secret.");
   }
-  
+
   console.log("Using service account:", serviceAccountKey.client_email);
-  
+
   const header = {
     alg: "RS256",
     typ: "JWT",
@@ -94,19 +100,19 @@ async function getAccessToken(): Promise<string> {
 
   const tokenData = await tokenResponse.json();
   console.log("Token response status:", tokenResponse.status);
-  
+
   if (!tokenData.access_token) {
     console.error("Failed to get access token:", tokenData);
     throw new Error("Failed to get access token");
   }
-  
+
   return tokenData.access_token;
 }
 
 async function getSheetData(accessToken: string, range: string): Promise<string[][]> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(range)}`;
   console.log("Fetching sheet data from:", range);
-  
+
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -124,7 +130,7 @@ async function getSheetData(accessToken: string, range: string): Promise<string[
 async function updateSheetData(accessToken: string, range: string, values: string[][]): Promise<void> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=RAW`;
   console.log("Updating sheet data at:", range);
-  
+
   const response = await fetch(url, {
     method: "PUT",
     headers: {
@@ -144,7 +150,7 @@ async function updateSheetData(accessToken: string, range: string, values: strin
 async function appendSheetData(accessToken: string, range: string, values: string[][]): Promise<void> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
   console.log("Appending sheet data at:", range);
-  
+
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -192,8 +198,8 @@ serve(async (req) => {
         const businesses: Business[] = rows.map((row, index) => ({
           id: row[0] || `business_${index}`,
           label: row[1] || "",
-          url: row[2] || "",
-        })).filter(b => b.label && b.url);
+          masterWebhookId: row[2] || "",
+        })).filter(b => b.label); // Removed filter logic for url since masterWebhookId might be empty temporarily? Or should we enforce it? Let's keep it optional in filter but mandatory in practice.
         console.log("Fetched businesses:", businesses.length);
         return new Response(JSON.stringify({ businesses }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -203,11 +209,37 @@ serve(async (req) => {
       case "saveBusinesses": {
         const businesses: Business[] = data.businesses;
         const values = [
-          ["ID", "Business Name", "Webhook URL"],
-          ...businesses.map((b) => [b.id, b.label, b.url]),
+          ["ID", "Business Name", "Master Webhook ID"],
+          ...businesses.map((b) => [b.id, b.label, b.masterWebhookId]),
         ];
         await clearAndUpdateSheet(accessToken, "Businesses", values);
         console.log("Saved businesses:", businesses.length);
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      case "getMasterWebhooks": {
+        const rows = await getSheetData(accessToken, "MasterWebhooks!A2:C");
+        const masterWebhooks: MasterWebhook[] = rows.map((row, index) => ({
+          id: row[0] || `webhook_${index}`,
+          name: row[1] || "",
+          url: row[2] || "",
+        })).filter(w => w.name && w.url);
+        console.log("Fetched master webhooks:", masterWebhooks.length);
+        return new Response(JSON.stringify({ masterWebhooks }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      case "saveMasterWebhooks": {
+        const masterWebhooks: MasterWebhook[] = data.masterWebhooks;
+        const values = [
+          ["ID", "Name", "URL"],
+          ...masterWebhooks.map((w) => [w.id, w.name, w.url]),
+        ];
+        await clearAndUpdateSheet(accessToken, "MasterWebhooks", values);
+        console.log("Saved master webhooks:", masterWebhooks.length);
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -247,7 +279,7 @@ serve(async (req) => {
         const { username, password } = data;
         const rows = await getSheetData(accessToken, "Users!A2:G");
         const user = rows.find((row) => row[1] === username && row[2] === password);
-        
+
         if (user) {
           const userData: User = {
             id: user[0],
@@ -263,7 +295,7 @@ serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        
+
         console.log("Login failed for:", username);
         return new Response(JSON.stringify({ valid: false }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },

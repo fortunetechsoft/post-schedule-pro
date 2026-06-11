@@ -3,21 +3,30 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 export interface Business {
   id: string;
   label: string;
-  url: string;
+  masterWebhookId: string;
+  hashtags: string; // Comma-separated hashtags (e.g., "#dental,#health,#smile")
+  locationId?: string;
+  accountId?: string;
+  sheetName?: string; // Sheet name in Scheduled Posts spreadsheet for calendar
+  logo?: string; // URL to the business logo
 }
 
 interface BusinessContextType {
   businesses: Business[];
   loading: boolean;
-  addBusiness: (label: string, url: string) => Promise<void>;
-  updateBusiness: (id: string, label: string, url: string) => Promise<void>;
+  addBusiness: (label: string, masterWebhookId: string, hashtags: string, locationId: string, accountId: string, sheetName?: string, logo?: string) => Promise<void>;
+  updateBusiness: (id: string, label: string, masterWebhookId: string, hashtags: string, locationId: string, accountId: string, sheetName?: string, logo?: string) => Promise<void>;
   deleteBusiness: (id: string) => Promise<void>;
   refreshBusinesses: () => Promise<void>;
 }
 
 const BusinessContext = createContext<BusinessContextType | null>(null);
 
-const SHEETS_FUNCTION_URL = "https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync";
+import { GOOGLE_SHEETS_SYNC_URL } from "@/lib/api-config";
+
+// const SHEETS_FUNCTION_URL = "https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync";
+// Replaced by import
+
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -26,15 +35,25 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const fetchBusinesses = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(SHEETS_FUNCTION_URL, {
+      const response = await fetch(GOOGLE_SHEETS_SYNC_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "getBusinesses" }),
       });
-      
+
       const data = await response.json();
       if (data.businesses) {
-        setBusinesses(data.businesses);
+        // Ensure all businesses have all fields (backward compatibility)
+        const businessesWithAllFields = data.businesses.map((b: Business) => ({
+          ...b,
+          hashtags: b.hashtags || '', // Default to empty string if missing
+          locationId: b.locationId || '',
+          accountId: b.accountId || '',
+          sheetName: b.sheetName || '',
+          logo: b.logo || undefined
+        }));
+        setBusinesses(businessesWithAllFields);
+        console.log('✅ Fetched businesses:', businessesWithAllFields.map((b: Business) => ({ id: b.id, label: b.label, hashtags: b.hashtags, sheetName: b.sheetName })));
       }
     } catch (error) {
       console.error("Failed to fetch businesses:", error);
@@ -45,7 +64,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   const saveBusinesses = async (updatedBusinesses: Business[]) => {
     try {
-      await fetch(SHEETS_FUNCTION_URL, {
+      console.log('🚀 Frontend sending businesses:', updatedBusinesses.map(b => ({ id: b.id, label: b.label, hashtags: b.hashtags, logo: b.logo })));
+      await fetch(GOOGLE_SHEETS_SYNC_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -53,6 +73,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
           data: { businesses: updatedBusinesses },
         }),
       });
+      console.log('✅ Frontend: Successfully sent to backend');
     } catch (error) {
       console.error("Failed to save businesses:", error);
       throw error;
@@ -63,16 +84,16 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     fetchBusinesses();
   }, [fetchBusinesses]);
 
-  const addBusiness = async (label: string, url: string) => {
+  const addBusiness = async (label: string, masterWebhookId: string, hashtags: string, locationId: string, accountId: string, sheetName?: string, logo?: string) => {
     const id = `business_${Date.now()}`;
-    const newBusinesses = [...businesses, { id, label, url }];
+    const newBusinesses = [...businesses, { id, label, masterWebhookId, hashtags, locationId, accountId, sheetName, logo }];
     setBusinesses(newBusinesses);
     await saveBusinesses(newBusinesses);
   };
 
-  const updateBusiness = async (id: string, label: string, url: string) => {
+  const updateBusiness = async (id: string, label: string, masterWebhookId: string, hashtags: string, locationId: string, accountId: string, sheetName?: string, logo?: string) => {
     const newBusinesses = businesses.map((b) =>
-      b.id === id ? { ...b, label, url } : b
+      b.id === id ? { ...b, label, masterWebhookId, hashtags, locationId, accountId, sheetName, logo } : b
     );
     setBusinesses(newBusinesses);
     await saveBusinesses(newBusinesses);

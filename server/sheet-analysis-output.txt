@@ -1,0 +1,132 @@
+=== SPREADSHEET METADATA ===
+
+Spreadsheet Title: GMB Posts Scheduler
+
+Sheet Tabs:
+  1. "Star Dental" (ID: 0)
+  2. "Dr Rohits" (ID: 1994841477)
+  3. "Sai Sri IVF" (ID: 1085558018)
+  4. "Sai Sri ORTHO" (ID: 59294129)
+  5. "Krishh Clinics" (ID: 600213888)
+  6. "Deeksha Hospital" (ID: 2077260178)
+  7. "FF GYM" (ID: 336299239)
+
+=== SHEET: "Star Dental" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (5 rows):
+  Row 2: ["1","Missing a tooth can quietly affect your smile, chewing comfort, and overall oral health. Dental implants are designed to replace missing teeth in a stable, natural-looking way while supporting long-term function. With a focus on precision, hygiene, and patient comfort, care is delivered using modern techniques and thoughtful planning. Many patients trust treatment at a best dental hospital in tirupati where attention to detail and personalized care help restore confidence and everyday comfort.","https://res.cloudinary.com/dx3bf7cm7/image/upload/v1767888850/vni32iiacdo9dn8cscu9.jpg","1/9/2026","12:19:00 PM","POSTED"]
+  Row 3: ["2","Misaligned or crowded teeth can affect your bite, jaw comfort, and long-term oral health. Orthodontic treatment helps guide teeth into better alignment using braces or clear aligners, improving both function and appearance over time. With careful planning, modern techniques, and patient-focused care, treatment is tailored to individual needs. Many families choose a best dental clinic in tirupati for orthodontic care that prioritizes precision, comfort, and steady progress toward a healthier smile.","https://res.cloudinary.com/dx3bf7cm7/image/upload/v1767889040/efwpvoqvowomzp6lvjcj.jpg","1/9/2026","12:56:00 PM","POSTED","https://local.google.com/place?id=5366424426615003232&use=posts&lpsid=CIHM0ogKEJ717YTm_ZSTdQ"]
+  Row 4: ["3","Regular dental checkups play a key role in maintaining healthy teeth and gums over time. Routine examinations help identify early signs of cavities, gum issues, and bite problems before they become more complex. With consistent monitoring and preventive care, patients can maintain better oral hygiene and long-term comfort. Many individuals rely on a Best Dentist in Tirupati for regular checkups that focus on early detection, gentle care, and supporting a confident, healthy smile.","https://res.cloudinary.com/dx3bf7cm7/image/upload/v1767889100/tkczfjumogejqqz5fso7.jpg","1/19/2026","3:05:00 PM","POSTED","https://local.google.com/place?id=5366424426615003232&use=posts&lpsid=CIHM0ogKEPGIk-eqyfvUkgE"]
+  Row 5: ["4","Tooth pain does not always mean removal is the only option. In many cases, root canal treatment helps remove infection while preserving the natural tooth structure. This approach supports proper chewing, maintains alignment, and reduces the need for replacement procedures. With careful diagnosis, modern equipment, and a patient-focused approach, treatment is planned to be comfortable and precise. Many patients trust root canal treatment in tirupati to protect their natural teeth and support long-term oral health.","http://gmbpost.ftsoft.in/uploads/star_dental_tirupati/1768853862656-290184801.jpeg","1/20/2026","9:00:00 AM","POSTED","https://local.google.com/place?id=5366424426615003232&use=posts&lpsid=CIHM0ogKEImK2s3p7fqhbA"]
+  Row 6: ["5","🦷 Sharp pain while drinking hot or cold beverages is often a sign of tooth sensitivity.\nThis can develop due to enamel wear, gum recession, or early dental concerns that expose sensitive areas of the tooth.\n\n⚠️ Identifying the cause early helps prevent discomfort from worsening and protects long-term oral health.\n\n✨ With careful evaluation and gentle care, many patients find relief under the guidance of a Best Dentist in Tirupati who focuses on comfort, prevention, and lasting dental wellness.","http://res.cloudinary.com/dx3bf7cm7/image/upload/v1767891144/kmnvf4qn6bdtce23jqc6.jpg","1/21/2026","10:24:00 AM","Pending"]
+
+Total rows in sample: 12
+
+=== SHEET: "Dr Rohits" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (2 rows):
+  Row 2: ["287","Did You Know? Gingivitis Is Common in Kids! Bleeding gums in children are not normal and should never be ignored. Gingivitis is an early stage of gum disease caused by plaque buildup. If untreated, it can lead to pain, infection, and long-term dental issues. Early dental care helps protect your child’s smile for life. Expert pediatric-friendly care at Dr. Rohit’s Vijaya Dental Clinic. Gold Invisalign Provider – Nellore. Gentle, advanced dental treatments for children and families. Book your child’s dental check-up TODAY and prevent future problems.","http://gmbpost.ftsoft.in/uploads/dr_rohits_vijaya_dental/1768934084510-522151685.jpg","1/21/2026","9:57:00 AM","POSTED","https://local.google.com/place?id=17318519616606379098&use=posts&lpsid=CIHM0ogKEOK2zY-LjZ2AfA"]
+  Row 3: ["414","🦷 Do you know what’s really causing your cavities? It’s time to uncover the root cause! Visit Dr. Rohit’s Vijaya Dental Clinic for expert dental care.\r\n🌟 Gold Invisalign Provider","http://gmbpost.ftsoft.in/uploads/dr_rohits_vijaya_dental/1768996793823-121422885.jpg","1/22/2026","9:26:00 AM","POSTED","https://local.google.com/place?id=17318519616606379098&use=posts&lpsid=CIHM0ogKELuyhqSc5oG9RQ"]
+
+Total rows in sample: 3
+
+=== SHEET: "Sai Sri IVF" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (2 rows):
+  Row 2: ["358","🤰 Walking During Pregnancy – A Simple Step for a Healthy Mom & Baby!\r\nWalking is one of the safest and most effective exercises for expectant mothers. Just a daily walk can help improve overall health and make your pregnancy journey more comfortable.\r\n✅ Boosts energy levels\r\n✅ Prevents insomnia & promotes better sleep\r\n✅ Keeps muscles strong\r\n✅ Reduces pregnancy-related complications\r\n👩‍⚕️ Consult Dr. Bindu Reddy (M.S O&G)\r\nInfertility Specialist & Obstetrician-Gynaecologist\r\n📞 Book your appointment today and take confident steps toward a healthy pregnancy and safe delivery.","http://gmbpost.ftsoft.in/uploads/sai_sri_ivf/1768934564391-301625717.jpg","1/21/2026","10:02:00 AM","POSTED","https://local.google.com/place?id=5023496019211145745&use=posts&lpsid=CIHM0ogKENfMuIm3q5e4nwE"]
+  Row 3: ["289","🌸 Choosing the right Obstetrician matters! 🌸\r\nYour pregnancy journey deserves expert care, compassion, and comfort.\r\nAt Sai Sri Speciality Hospital, Dr. Bindu Reddy (M.S O&G) ensures every expecting mother receives personalized support — from prenatal to postnatal care. 💕\r\n👩‍⚕️ Expert in Infertility & Obstetrics\r\n🤰 Guided by experience, empathy, and excellence\r\n\r\n✨ Because your journey to motherhood deserves the best.","http://gmbpost.ftsoft.in/uploads/sai_sri_ivf/1768996080183-560984619.jpg","1/22/2026","9:26:00 AM","POSTED","https://local.google.com/place?id=5023496019211145745&use=posts&lpsid=CIHM0ogKENPwjLHc2IzOoAE"]
+
+Total rows in sample: 3
+
+=== SHEET: "Sai Sri ORTHO" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (2 rows):
+  Row 2: ["870","🦴 Bone Pain Can Be a WARNING Sign – Don’t Ignore It!\r\nPersistent bone or joint pain is not just ageing. It could be a sign of an underlying orthopaedic condition that needs expert care.\r\n⚠️ Pain that doesn’t go away\r\n⚠️ Difficulty in movement\r\n⚠️ Pain while walking or standing\r\n👨‍⚕️ Consult Dr. V. Kishore Chandra Reddy\r\nOrthopaedic & Joint Replacement Surgeon\r\n📞 Book your appointment TODAY for early diagnosis and relief.","http://gmbpost.ftsoft.in/uploads/sai_sri_ortho/1768934610429-645589403.jpg","1/21/2026","10:06:00 AM","POSTED","https://local.google.com/place?id=52858794332114744&use=posts&lpsid=CIHM0ogKENKax8LLz6qE0gE"]
+  Row 3: ["795","🦵 Had a Knee Replacement Surgery recently?\r\nYour recovery journey matters just as much as the surgery itself! 💙\r\nHere are a few key things to keep in mind for a faster, safer recovery:\r\n✅ Take proper rest 💤\r\n✅ Continue physiotherapy regularly 🧍‍♂️\r\n✅ Use heat & cold therapy wisely ❄️🔥\r\n✅ Follow your recommended diet 🥗\r\n✅ Always listen to your surgeon’s advice 👨‍⚕️\r\nAt Sai Sri Speciality Hospital, our goal is to help you walk confidently again under the expert care of Dr. V. Kishore Chandra Reddy, Orthopedic & Joint Replacement Surgeon.","http://gmbpost.ftsoft.in/uploads/sai_sri_ortho/1768996189009-735185036.jpg","1/22/2026","9:26:00 AM","POSTED","https://local.google.com/place?id=52858794332114744&use=posts&lpsid=CIHM0ogKEJHciOP7m7-TYQ"]
+
+Total rows in sample: 3
+
+=== SHEET: "Krishh Clinics" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (2 rows):
+  Row 2: ["600","🦴 PAIN WHILE WALKING OR STANDING? Don’t Ignore It.\nDoes knee pain stop you from walking comfortably, climbing stairs, or standing for long?\n⚠️ Persistent joint pain is not normal and may signal underlying joint damage.\nCommon warning signs include:\n• Knee pain or discomfort\n• Swelling or stiffness around the joint\n• Difficulty walking, bending, or climbing stairs\n• Pain that doesn’t reduce even with rest\n✅ Early treatment can prevent permanent joint damage and help you regain mobility.\n👨‍⚕️ Consult our Orthopaedic Specialist at Krishh Clinics – Neuro & Ortho Care\n📞 Book your appointment today and take the first step toward pain-free movement.","http://gmbpost.ftsoft.in/uploads/krishh_clinics/1768932225984-847730532.jpg","1/21/2026","10:06:00 AM","POSTED","https://local.google.com/place?id=7894875027548928731&use=posts&lpsid=CIHM0ogKEPzO05_8wPHQMg"]
+  Row 3: ["184","Understanding Brain Tumors is the first step toward\r\nbetter brain health.\r\nWhether benign or malignant, timely diagnosis and\r\nexpert care can make all the difference.\r\n\r\nLook out for these warning signs 👇\r\n⚠️ Persistent headaches\r\n⚠️ Seizures\r\n⚠️ Vision or hearing changes\r\n⚠️ Nausea & vomiting\r\n⚠️ Loss of balance\r\n\r\nIf you or your loved ones experience these symptoms,\r\ndon’t ignore them — get evaluated today!\r\n\r\n👩‍⚕️ Dr. P. Deekshanti Narayan\r\nMD, DM (NIMS-Hyd) – Consultant Neurologist\r\n\r\n🏥 Krishh Clinics – Enduring Health, Neuro & Ortho\r\nCare","http://gmbpost.ftsoft.in/uploads/krishh_clinics/1768996587181-666136785.jpg","1/22/2026","9:32:00 AM","POSTED","https://local.google.com/place?id=7894875027548928731&use=posts&lpsid=CIHM0ogKEMbnyIWLy67ihQE"]
+
+Total rows in sample: 3
+
+=== SHEET: "Deeksha Hospital" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (2 rows):
+  Row 2: ["798","❗ BACK PAIN IS NOT NORMAL\r\nIgnoring back pain today can turn into\r\nchronic spine problems tomorrow.\r\nPoor posture, sedentary lifestyle, and injuries\r\nare common causes — but early treatment helps.\r\n👉 Consult an orthopedic specialist\r\n👉 Get expert spine care\r\n👉 Move pain-free again\r\n📞 Book your appointment today.","http://gmbpost.ftsoft.in/uploads/deeksha_ortho/1768934675708-163152666.jpg","1/21/2026","10:06:00 AM","POSTED","https://local.google.com/place?id=11403719994686833360&use=posts&lpsid=CIHM0ogKEPnlhrSOkrji4QE"]
+  Row 3: ["429","⚡ Leg pain, tingling, discomfort?\r\nIt could be SCIATICA – and ignoring it can make things worse!\r\n👨‍⚕️ Expert care available at Deeksha Hospital Orthopaedics with Dr. Anvesh Gattu.\r\n✅ Accurate Diagnosis\r\n✅ Advanced Treatment Options\r\n✅ Pain Relief & Mobility Restoration","http://gmbpost.ftsoft.in/uploads/deeksha_ortho/1768996375997-283605037.jpg","1/22/2026","9:26:00 AM","POSTED","https://local.google.com/place?id=11403719994686833360&use=posts&lpsid=CIHM0ogKEP76l4Gfzay1-QE"]
+
+Total rows in sample: 3
+
+=== SHEET: "FF GYM" ===
+
+Headers (Row 1):
+  Column A: "S.no"
+  Column B: "post_text"
+  Column C: "image_url"
+  Column D: "Posting Date"
+  Column E: "Posting Time"
+  Column F: "status"
+  Column G: "Posted Url"
+
+Sample Data (0 rows):
+
+Total rows in sample: 1

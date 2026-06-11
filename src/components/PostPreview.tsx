@@ -1,42 +1,46 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface PostPreviewProps {
   image: File | null;
+  imageUrl?: string | null;
   content: string;
   businessName?: string;
+  logoUrl?: string; // New prop for business logo
 }
 
-const CONTENT_PREVIEW_LIMIT = 200;
+const CONTENT_PREVIEW_LIMIT = 100;
 
-export function PostPreview({ image, content, businessName }: PostPreviewProps) {
+export function PostPreview({ image, imageUrl, content, businessName, logoUrl }: PostPreviewProps) {
   const [showFullContent, setShowFullContent] = useState(false);
-  const [showFullImage, setShowFullImage] = useState(false);
 
-  const imagePreviewUrl = useMemo(() => {
+  // Generate URL for File object if no string URL is provided
+  const objectUrl = useMemo(() => {
+    if (imageUrl) return null;
     if (!image) return null;
     return URL.createObjectURL(image);
-  }, [image]);
+  }, [image, imageUrl]);
+
+  // Use either the provided URL or the generated object URL
+  const displayUrl = imageUrl || objectUrl;
 
   // Cleanup object URL on unmount
   useMemo(() => {
     return () => {
-      if (imagePreviewUrl) {
-        URL.revokeObjectURL(imagePreviewUrl);
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [imagePreviewUrl]);
+  }, [objectUrl]);
 
   const shouldTruncateContent = content.length > CONTENT_PREVIEW_LIMIT;
   const displayedContent = shouldTruncateContent && !showFullContent
     ? content.substring(0, CONTENT_PREVIEW_LIMIT) + "..."
     : content;
 
-  if (!image && !content) {
+  if (!image && !imageUrl && !content) {
     return (
-      <div className="flex items-center justify-center h-full text-center p-8">
+      <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-muted rounded-xl bg-muted/30 min-h-[300px]">
         <div className="text-muted-foreground">
           <p className="text-lg font-medium mb-2">Post Preview</p>
           <p className="text-sm">
@@ -48,90 +52,78 @@ export function PostPreview({ image, content, businessName }: PostPreviewProps) 
   }
 
   return (
-    <div className="h-full flex flex-col">
-      <h3 className="text-lg font-semibold mb-4 text-foreground">Post Preview</h3>
-      
-      <div className="flex-1 bg-card rounded-lg overflow-hidden border border-border">
-        <ScrollArea className="h-full max-h-[500px]">
-          {/* Preview Card */}
-          <div className="p-4">
-            {businessName && (
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                  <span className="text-xs font-semibold text-primary">
-                    {businessName.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-                <span className="text-sm font-medium text-foreground truncate">
-                  {businessName}
-                </span>
+    <div className="flex flex-col gap-4">
+      <h3 className="text-lg font-semibold text-foreground">Post Preview</h3>
+
+      {/* Fixed size preview card */}
+      <div className="bg-card rounded-lg overflow-hidden border border-border shadow-sm">
+        {/* Profile Header */}
+        <div className="p-4 border-b border-border/50 bg-accent/5">
+          <div className="flex items-center gap-3">
+            {logoUrl ? (
+              <img src={logoUrl} alt={businessName} className="w-10 h-10 rounded-full object-cover border border-border" />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground font-semibold uppercase">
+                {businessName ? businessName.charAt(0) : "B"}
               </div>
             )}
+            <div className="flex flex-col gap-1">
+              <span className="font-semibold text-sm">{businessName || "Your Business"}</span>
+              <div className="h-2 w-20 bg-muted rounded-full opacity-50" />
+            </div>
+          </div>
+        </div>
 
-            {imagePreviewUrl && (
-              <div className="relative mb-3 rounded-lg overflow-hidden">
-                {showFullImage ? (
-                  <ScrollArea className="max-h-[400px]">
-                    <img
-                      src={imagePreviewUrl}
-                      alt="Post preview"
-                      className="w-full h-auto"
-                    />
-                  </ScrollArea>
-                ) : (
-                  <img
-                    src={imagePreviewUrl}
-                    alt="Post preview"
-                    className="w-full h-auto max-h-[200px] object-cover"
-                  />
-                )}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowFullImage(!showFullImage)}
-                  className="absolute bottom-2 right-2 gap-1 text-xs h-7 px-2"
-                >
-                  {showFullImage ? (
-                    <>
-                      <ChevronUp className="h-3 w-3" />
-                      Collapse
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="h-3 w-3" />
-                      View Full
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+        {/* Fixed-size Image Container */}
+        {displayUrl && (
+          <div className="w-full h-72 flex items-center justify-center border-y border-border/20">
+            <img
+              src={displayUrl}
+              alt="Post preview"
+              className="max-w-full max-h-full object-contain"
+              style={{ width: 'auto', height: 'auto' }}
+            />
+          </div>
+        )}
 
-            {content && (
-              <div className="space-y-2">
-                <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                  {displayedContent}
-                </p>
-                {shouldTruncateContent && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={() => setShowFullContent(!showFullContent)}
-                    className="h-auto p-0 text-primary"
-                  >
-                    {showFullContent ? "Show Less" : "Read More"}
-                  </Button>
-                )}
-              </div>
+        {/* Content Section */}
+        {content && (
+          <div className="px-4 pt-2 pb-4">
+            <p className="text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed text-left">
+              {displayedContent}
+            </p>
+            {shouldTruncateContent && (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={() => setShowFullContent(!showFullContent)}
+                className="h-auto p-0 text-primary font-semibold mt-1"
+              >
+                {showFullContent ? "Show Less" : "See more"}
+              </Button>
             )}
           </div>
-        </ScrollArea>
+        )}
+
+        {/* Social Actions */}
+        <div className="px-4 py-3 border-t border-border/50 flex items-center justify-between text-muted-foreground">
+          <div className="flex gap-6 text-sm font-medium">
+            <span className="flex items-center gap-1 cursor-not-allowed opacity-70">
+              Like
+            </span>
+            <span className="flex items-center gap-1 cursor-not-allowed opacity-70">
+              Comment
+            </span>
+            <span className="flex items-center gap-1 cursor-not-allowed opacity-70">
+              Share
+            </span>
+          </div>
+        </div>
       </div>
 
-      <p className="text-xs text-muted-foreground mt-4 text-center">
-        Social media platforms often update their formatting, which may cause
-        your posts to appear slightly different once published.
+      <p className="text-xs text-muted-foreground text-center px-4">
+        Social media preview. Actual appearance may vary by platform.
       </p>
     </div>
   );

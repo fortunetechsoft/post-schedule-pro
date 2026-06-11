@@ -2,11 +2,11 @@ import { useEffect } from "react";
 
 export function useDevToolsProtection() {
   useEffect(() => {
-    // Disable right-click context menu
-    const handleContextMenu = (e: MouseEvent) => {
-      e.preventDefault();
-      return false;
-    };
+    // Disable right-click context menu - ENABLED for Mobile View Testing
+    // const handleContextMenu = (e: MouseEvent) => {
+    //   e.preventDefault();
+    //   return false;
+    // };
 
     // Disable keyboard shortcuts for dev tools
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -27,14 +27,14 @@ export function useDevToolsProtection() {
       }
     };
 
-    document.addEventListener("contextmenu", handleContextMenu);
+    // document.addEventListener("contextmenu", handleContextMenu);
     document.addEventListener("keydown", handleKeyDown);
 
     // Disable text selection on the entire page
     document.body.style.userSelect = "none";
 
     return () => {
-      document.removeEventListener("contextmenu", handleContextMenu);
+      // document.removeEventListener("contextmenu", handleContextMenu);
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.userSelect = "";
     };

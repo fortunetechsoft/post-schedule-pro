@@ -118,4 +118,50 @@
       0 4px 8px hsl(0 0% 0% / 0.04),
       0 8px 16px hsl(0 0% 0% / 0.04);
   }
+
+  /* Hide scrollbars but keep scroll functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;  /* Chrome, Safari and Opera */
+  }
 }
+
+/* Global scrollbar hiding for dropdowns and popovers */
+[data-radix-popper-content-wrapper] * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+[data-radix-popper-content-wrapper] *::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Hide scrollbars in dialogs */
+[role="dialog"] * {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+[role="dialog"] *::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar in overflow-y-auto elements */
+.overflow-y-auto {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.overflow-y-auto::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep scroll functionality while hiding scrollbar globally for max-h elements */
+[class*="max-h-"] {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+[class*="max-h-"]::-webkit-scrollbar {
+  display: none;
+}
+

@@ -1,0 +1,34 @@
+=== BUSINESSES FROM MAIN SPREADSHEET ===
+
+Found 8 businesses:
+
+  1. ID: "business_1768826425228" | Label: "Dr Rohits Vijaya Dental" | SheetName: "(not configured)"
+  2. ID: "business_1768826439336" | Label: "Sai Sri IVF" | SheetName: "(not configured)"
+  3. ID: "business_1768826454884" | Label: "Star Dental Tirupati" | SheetName: "(not configured)"
+  4. ID: "business_1768827885417" | Label: "Sai sri Ortho" | SheetName: "(not configured)"
+  5. ID: "business_1768827900455" | Label: "Deeksha Ortho" | SheetName: "(not configured)"
+  6. ID: "business_1768827916319" | Label: "Krishh Clinics" | SheetName: "(not configured)"
+  7. ID: "business_1768827967579" | Label: "Future Fitness Gym" | SheetName: "(not configured)"
+  8. ID: "business_1769028973436" | Label: "test webhook" | SheetName: "(not configured)"
+
+=== SHEET TABS IN SCHEDULED POSTS SPREADSHEET ===
+
+Sheet tabs:
+  1. "Star Dental"
+  2. "Dr Rohits"
+  3. "Sai Sri IVF"
+  4. "Sai Sri ORTHO"
+  5. "Krishh Clinics"
+  6. "Deeksha Hospital"
+  7. "FF GYM"
+
+=== MATCHING ANALYSIS ===
+
+❌ "Dr Rohits Vijaya Dental" -> NO MATCH for "Dr Rohits Vijaya Dental" in scheduled posts tabs
+✅ "Sai Sri IVF" -> matches tab "Sai Sri IVF"
+❌ "Star Dental Tirupati" -> NO MATCH for "Star Dental Tirupati" in scheduled posts tabs
+❌ "Sai sri Ortho" -> NO MATCH for "Sai sri Ortho" in scheduled posts tabs
+❌ "Deeksha Ortho" -> NO MATCH for "Deeksha Ortho" in scheduled posts tabs
+✅ "Krishh Clinics" -> matches tab "Krishh Clinics"
+❌ "Future Fitness Gym" -> NO MATCH for "Future Fitness Gym" in scheduled posts tabs
+❌ "test webhook" -> NO MATCH for "test webhook" in scheduled posts tabs

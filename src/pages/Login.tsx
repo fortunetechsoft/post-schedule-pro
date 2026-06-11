@@ -21,7 +21,7 @@ export default function Login() {
     setIsLoading(true);
 
     const success = await login(username, password);
-    
+
     if (success) {
       navigate("/");
     } else {
@@ -51,7 +51,7 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="username" className="text-sm font-medium text-foreground">
-                Username
+                Username or Email
               </Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -60,7 +60,7 @@ export default function Login() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter your username"
+                  placeholder="Enter username or email"
                   className="pl-10"
                   required
                   autoComplete="username"

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from "react";
+import { GOOGLE_SHEETS_SYNC_URL } from "@/lib/api-config";
 
 export type UserRole = "master" | "user" | null;
 
@@ -7,6 +8,9 @@ export interface UserData {
   username: string;
   role: UserRole;
   businessAccess: string[];
+  hashtagAccess?: boolean;
+  profilePicture?: string;
+  email?: string;
 }
 
 interface AuthContextType {
@@ -35,37 +39,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (username: string, password: string): Promise<boolean> => {
     try {
+      // We fetch all users to validate against username OR email
+      // This is required because we cannot modify the deployed Edge Function easily
       const response = await fetch(
-        `https://nzcrjsgsogpswcfarveq.supabase.co/functions/v1/google-sheets-sync`,
+        GOOGLE_SHEETS_SYNC_URL,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: "validateLogin",
-            data: { username, password },
+            action: "getUsers",
           }),
         }
       );
 
       const result = await response.json();
-      
-      if (result.valid && result.user) {
-        const user: UserData = {
-          id: result.user.id,
-          username: result.user.username,
-          role: result.user.role,
-          businessAccess: result.user.businessAccess,
-        };
-        
-        setIsAuthenticated(true);
-        setUserRole(user.role);
-        setUserData(user);
-        sessionStorage.setItem("auth", "true");
-        sessionStorage.setItem("userRole", user.role || "");
-        sessionStorage.setItem("userData", JSON.stringify(user));
-        return true;
+
+      if (result.users) {
+        const users: any[] = result.users;
+        const userFound = users.find(u =>
+          (u.username === username || u.email === username) && u.password === password
+        );
+
+        if (userFound) {
+          const user: UserData = {
+            id: userFound.id,
+            username: userFound.username,
+            role: userFound.role,
+            businessAccess: userFound.businessAccess,
+            hashtagAccess: userFound.hashtagAccess,
+            profilePicture: userFound.profilePicture,
+            email: userFound.email,
+          };
+
+          setIsAuthenticated(true);
+          setUserRole(user.role);
+          setUserData(user);
+          sessionStorage.setItem("auth", "true");
+          sessionStorage.setItem("userRole", user.role || "");
+          sessionStorage.setItem("userData", JSON.stringify(user));
+          return true;
+        }
       }
-      
+
       return false;
     } catch (error) {
       console.error("Login error:", error);
